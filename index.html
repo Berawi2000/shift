@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Shift reports">
+<meta name="theme-color" content="#16191c">
+<meta name="robots" content="noindex,nofollow">
+<title>Shift reports</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#fff,#21262b);--ink:light-dark(#111,#eef1f3);--soft:light-dark(#5b6670,#9aa6b1);--line:light-dark(#c3cbd2,#343b42);--red:#e8251a;--ok:#178a3e;--okbg:light-dark(#e3f4e8,#173222);--redbg:light-dark(#fde6e4,#3a1d1b)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,sans-serif;overflow-x:clip;padding-bottom:110px}
+header{background:#16191c;color:#fff;padding:16px max(4vw,14px) 14px}
+h1{font-size:22px;margin:0 0 2px;line-height:1.1}
+.sub{color:#9aa6b1;font-size:13px}
+.meta{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;margin-top:12px}
+.meta .full{grid-column:1/-1}
+label.f{display:block;font-size:13px;color:#9aa6b1}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
+header input,header select{background:#262c32;border-color:#3a424a;color:#fff}
+.prog{display:flex;align-items:baseline;gap:10px;margin-top:12px}
+.big{font-size:40px;font-weight:700;line-height:1}
+.bar{flex:1;height:10px;background:#2f363d;border-radius:6px;overflow:hidden;align-self:center}
+.bar i{display:block;height:100%;background:#3ccf6e;width:0}
+main{padding:12px max(4vw,10px);max-width:760px;margin:0 auto}
+.search{margin-bottom:10px}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
+.sh{display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px;font:inherit;font-weight:700;background:none;border:0;color:var(--ink);min-height:52px;text-align:left}
+.sh .c{font-weight:600;font-size:13px;color:var(--soft);white-space:nowrap}
+.sh .c b{color:var(--red)}
+.rep{border-top:1px solid var(--line);padding:12px 14px}
+.rt{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.rn{font-weight:600}
+.hint{font-size:13px;color:var(--soft)}
+.st{font-size:13px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.st.done{background:var(--okbg);color:var(--ok)}.st.miss{background:var(--redbg);color:var(--red)}.st.opt{color:var(--soft)}.st.skip{color:var(--soft);background:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btn{font:inherit;font-weight:600;min-height:44px;padding:0 14px;border-radius:10px;border:0;background:#16191c;color:#fff}
+.btn.out{background:none;color:var(--ink);border:1px solid var(--line)}
+.btn.on{background:var(--ok);color:#fff}
+.btn.red{background:var(--red);color:#fff}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.sh:focus-visible{outline:3px solid #3b82f6;outline-offset:2px}
+.th{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.th div{position:relative;width:64px;height:64px;border-radius:8px;overflow:hidden;background:var(--bg)}
+.th img{width:100%;height:100%;object-fit:cover}
+.th button{position:absolute;top:2px;right:2px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:15px;line-height:1}
+.th span{position:absolute;left:3px;bottom:2px;font-size:11px;color:#fff;text-shadow:0 0 3px #000}
+.send{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:10px max(4vw,10px) calc(10px + env(safe-area-inset-bottom))}
+.send .in{max-width:760px;margin:0 auto;display:flex;gap:8px}
+.send .btn{flex:1;min-height:52px;font-size:17px}
+#msg{max-width:760px;margin:0 auto 6px;font-size:14px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;z-index:9}
+.sheet.show{display:flex}
+.sheet .box{background:var(--panel);width:100%;padding:18px max(4vw,14px) calc(18px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0;max-width:760px;margin:0 auto}
+.sheet h2{font-size:20px;margin:0 0 6px}
+.steps{margin:8px 0 0;padding-left:20px;font-size:15px}
+.gal{position:fixed;inset:0;z-index:10;background:var(--bg);overflow:auto;padding:0 max(4vw,10px) 40px;display:none}
+.gal.show{display:block}
+.gtop{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;background:var(--bg);z-index:1;font-size:18px}
+.gi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;margin:10px 0}
+.gl{font-size:13px;font-weight:600;margin-bottom:6px}
+.gi img{display:block;width:100%;-webkit-touch-callout:default}
+.foot{font-size:12px;color:var(--soft);text-align:center;margin:18px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Shift reports</h1>
+  <div class="sub">Photograph every form, then tap Send</div>
+  <div class="meta">
+    <div><label class="f" for="date">Date</label><input type="date" id="date"></div>
+    <div><label class="f" for="shift">Shift</label><select id="shift"><option>Day</option><option>Night</option></select></div>
+    <div class="full"><label class="f" for="sup">Supervisor name</label><input id="sup" placeholder="Your name" autocomplete="name"></div>
+  </div>
+  <div class="prog"><span class="big" id="pct">0%</span><span class="sub" id="cnt"></span><span class="bar"><i id="barI"></i></span></div>
+</header>
+<main>
+  <input class="search" id="q" type="search" placeholder="Search report or machine (VEMAG, cooker, multivac…)">
+  <div id="list"></div>
+  <div class="row" style="justify-content:center"><button class="btn out" id="clearBtn">Clear this shift</button></div>
+  <div class="foot">Photos stay on this phone until you clear the shift · v3.0</div>
+</main>
+<div class="send"><div id="msg"></div><div class="in"><button class="btn" id="sendBtn">Send on WhatsApp</button></div></div>
+
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="gal" accept="image/*" multiple hidden>
+<div class="sheet" id="sheet"><div class="box" id="sheetBox"></div></div>
+<div class="gal" id="gal2"></div>
+
+<script>
+{
+const SECTIONS = [
+  ['Planning & people', [
+    ['plan','Daily production plan',1],['mr-lr','Material request — Low risk',1],['mr-hr','Material request — High risk',1],
+    ['attendance','Attendance / absences',1,'text']]],
+  ['Low risk', [
+    ['defrost','Defrost',1],['butchery-ct','Butchery — chicken & turkey',1],['butchery-beef','Butchery — beef',1],
+    ['injection','Injection',1],['grinding','Meat grinding',1],['spice','Spice preparation',1],['batch-prep','Batch preparation (bowl cutter)',1],
+    ['tumbler','Tumbler',1],['filling-handtmann','Filling — Handtmann',1],['filling-vemag','Filling — VEMAG',1],
+    ['arranging-lr','Arranging (moulds / trays)',0],['vc999-lr','VC999 vacuum — Low risk',0],
+    ['basturma-press','Basturma pressing',0],['basturma-turn','Basturma turning',0]]],
+  ['Cooking', [['cooker-a','Cooker A (incl. blast chiller)',1],['cooker-b','Cooker B (incl. blast chiller)',1],['cooker-c','Cooker C (incl. blast chiller)',1]]],
+  ['High risk', [
+    ['unmold-dip','Unmoulding / peeling / dipping',0],['stamping','Stamping (hardwood)',0],['sausage-peeling','Sausage peeling',0],
+    ['basturma-coating','Basturma coating',0],['basturma-loop','Basturma looping',0],['drying-rooms','Drying rooms (basturma / pepperoni)',0],
+    ['shrink','Shrink & pasteurisation',0],['mortadella-packing','Mortadella packing',1],['prime-cuts','Prime cuts packing',1],
+    ['multivac','Multivac (slice room)',1],['metal-detector','Metal detector',1],['inkjet','Inkjet printing',1],
+    ['blast-freezer','Blast freezer',0],['fg-packing','FG packing report (hand-over to warehouse)',0]]],
+  ['End of shift', [['sf-stock','Semi-finished stock (WIP left at end of shift)',1,'text'],['handover','Shift handover',1,'handover']]],
+  ['Other', [['waste','Waste & recycle',0],['breakdowns','Breakdowns / maintenance',0],['other','Other (any extra form)',0]]]
+];
+const HINT = {attendance:'Absent names, late, overtime hours…','sf-stock':'Product · where (tumbler / drying / chiller…) · kg or trolleys',handover:'What is left for the next shift…'};
+const AREAS = {'Low risk':['Defrost','Butchery','Injection','Grinding','Spice','Batch preparation','Tumbler','Filling','Arranging','Basturma'],
+  'High risk':['Cooking','Unmoulding / peeling','Drying rooms','Shrink & pasteurisation','Packing','Multivac / slice room','Blast freezer']};
+const REPORTS = SECTIONS.flatMap(s => s[1].map(r => ({k:r[0], n:r[1], req:r[2], kind:r[3]||'photo', sec:s[0]})));
+const $ = id => document.getElementById(id);
+const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* storage: IndexedDB, in-memory fallback */
+let db = null; const mem = {};
+function openDb(){ return new Promise(r => { try { const q = indexedDB.open('shift-reports', 1);
+  q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => { db = q.result; r(); }; q.onerror = () => r(); } catch(e){ r(); } }); }
+function kv(op, key, val){ return new Promise(r => { if (!db) { if (op==='put') mem[key]=val; if (op==='del') delete mem[key]; return r(mem[key]); }
+  try { const t = db.transaction('kv', op==='get'?'readonly':'readwrite'), s = t.objectStore('kv');
+    const g = op==='get' ? s.get(key) : op==='put' ? s.put(val, key) : s.delete(key);
+    g.onsuccess = () => r(op==='get' ? g.result : undefined); g.onerror = () => r(undefined); } catch(e){ r(undefined); } }); }
+function lsGet(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } }
+function lsSet(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+
+let S = {photos:{}, skip:{}, text:{}}; const open = {}; let target = null;
+const key = () => $('date').value + '|' + $('shift').value;
+async function load(){ S = (await kv('get', key())) || {photos:{}, skip:{}, text:{}}; S.text = S.text || {}; }
+async function save(){ await kv('put', key(), S); lsSet('sup:last', {date:$('date').value, shift:$('shift').value, sup:$('sup').value}); }
+
+function isMissing(r){ if (!r.req || S.skip[r.k]) return false; if ((S.photos[r.k]||[]).length) return false;
+  if (r.kind==='text' && (S.text[r.k]||'').trim()) return false; if (r.kind==='handover' && S.text[r.k+'#done']) return false; return true; }
+function isDone(r){ return (S.photos[r.k]||[]).length || (r.kind==='text' && (S.text[r.k]||'').trim()) || (r.kind==='handover' && S.text[r.k+'#done']); }
+
+function render(){
+  const q = $('q').value.trim().toLowerCase(); let html = '';
+  for (const [sec] of SECTIONS) {
+    const rs = REPORTS.filter(r => r.sec===sec && (!q || (r.n+' '+r.k).toLowerCase().includes(q))); if (!rs.length) continue;
+    const done = rs.filter(isDone).length, miss = rs.filter(isMissing).length, isOpen = q || open[sec];
+    html += `<div class="sec"><button class="sh" data-sec="${esc(sec)}" aria-expanded="${!!isOpen}"><span>${isOpen?'▾':'▸'} ${esc(sec)}</span><span class="c">${done}/${rs.length} done${miss?` · <b>${miss} missing</b>`:''}</span></button>`;
+    if (isOpen) for (const r of rs) {
+      const ph = S.photos[r.k]||[], sk = S.skip[r.k], txt = S.text[r.k]||'', hd = S.text[r.k+'#done'];
+      const st = isDone(r) ? `<span class="st done">✓ ${ph.length ? ph.length+' photo'+(ph.length>1?'s':'') : r.kind==='handover' ? 'Plan '+(hd==='yes'?'finished':'not finished') : 'written'}</span>`
+        : sk ? '<span class="st skip">Not run</span>' : r.req ? '<span class="st miss">Missing</span>' : '<span class="st opt">if run today</span>';
+      html += `<div class="rep"><div class="rt"><span class="rn">${esc(r.n)}</span>${st}</div>`;
+      if (r.kind==='handover') {
+        const side = S.text[r.k+'#side']||'', area = S.text[r.k+'#area']||'';
+        html += `<div class="row"><select data-set="${r.k}#side" style="flex:1"><option value="">Low or High risk…</option>${Object.keys(AREAS).map(a=>`<option ${a===side?'selected':''}>${a}</option>`).join('')}</select>
+          <select data-set="${r.k}#area" style="flex:1" ${side?'':'disabled'}><option value="">Work area…</option>${(AREAS[side]||[]).map(a=>`<option ${a===area?'selected':''}>${esc(a)}</option>`).join('')}</select></div>
+          <div class="row" style="align-items:center"><span style="font-weight:600">Plan finished?</span><button class="btn ${hd==='yes'?'on':'out'}" data-hd="yes" data-k="${r.k}">Yes</button><button class="btn ${hd==='no'?'red':'out'}" data-hd="no" data-k="${r.k}">No</button></div>`;
+      }
+      if (r.kind!=='photo') html += `<textarea rows="3" style="margin-top:10px" placeholder="${esc(HINT[r.k]||'')}" data-txt="${r.k}">${esc(txt)}</textarea>`;
+      if (ph.length) html += `<div class="th">${ph.map((b,i)=>`<div><img alt="" src="${b}"><span>p${i+1}</span><button aria-label="Delete photo ${i+1}" data-del="${r.k}" data-i="${i}">×</button></div>`).join('')}</div>`;
+      html += `<div class="row"><button class="btn" data-cam="${r.k}">${ph.length?'＋ Add photo':'📷 Camera'}</button><button class="btn out" data-gal="${r.k}">Gallery (many)</button><button class="btn out" data-skip="${r.k}">${sk?'Undo not run':'Not run today'}</button></div></div>`;
+    }
+    html += '</div>';
+  }
+  $('list').innerHTML = html || '<p class="hint" style="text-align:center">No report matches your search.</p>';
+  const req = REPORTS.filter(r => r.req && !S.skip[r.k]), got = req.filter(r => !isMissing(r)).length;
+  const p = req.length ? Math.round(got/req.length*100) : 100;
+  $('pct').textContent = p+'%'; $('barI').style.width = p+'%'; $('cnt').textContent = `${got} of ${req.length} required`;
+}
+
+/* photos: shrink to ~1800px JPEG, stored as data URL */
+function blobToDataURL(b){ return new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.onerror = () => r(''); f.readAsDataURL(b); }); }
+function shrink(file){ return new Promise(res => { const u = URL.createObjectURL(file), img = new Image();
+  img.onload = () => { const m = 1800, s = Math.min(1, m/Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width*s); c.height = Math.round(img.height*s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', 0.82)); };
+  img.onerror = () => { URL.revokeObjectURL(u); blobToDataURL(file).then(res); }; img.src = u; }); }
+async function addFiles(k, files, fromCam){
+  if (!files.length) return; S.photos[k] = S.photos[k] || []; delete S.skip[k];
+  for (const f of files) S.photos[k].push(await shrink(f));
+  open[REPORTS.find(r=>r.k===k).sec] = true; await save(); render();
+  if (fromCam) sheet(`<h2>✓ Photo ${S.photos[k].length} saved</h2><p class="hint">${esc(REPORTS.find(r=>r.k===k).n)}</p><div class="row"><button class="btn" id="nextP" style="flex:1">Next photo</button><button class="btn out" id="doneP" style="flex:1">Done</button></div>`,
+    () => { $('nextP').onclick = () => { closeSheet(); target = k; $('cam').click(); }; $('doneP').onclick = closeSheet; });
+}
+$('cam').onchange = e => { const f = [...e.target.files]; e.target.value = ''; addFiles(target, f, true); };
+$('gal').onchange = e => { const f = [...e.target.files]; e.target.value = ''; addFiles(target, f, false); };
+
+function sheet(h, bind){ $('sheetBox').innerHTML = h; $('sheet').classList.add('show'); bind && bind(); }
+function closeSheet(){ $('sheet').classList.remove('show'); }
+$('sheet').onclick = e => { if (e.target.id==='sheet') closeSheet(); };
+
+$('list').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.sec) { open[d.sec] = !open[d.sec]; return render(); }
+  if (d.cam) { target = d.cam; return $('cam').click(); }
+  if (d.gal) { target = d.gal; return $('gal').click(); }
+  if (d.del) S.photos[d.del].splice(+d.i, 1);
+  if (d.skip) { if (S.skip[d.skip]) delete S.skip[d.skip]; else S.skip[d.skip] = 1; }
+  if (d.hd) S.text[d.k+'#done'] = d.hd;
+  await save(); render();
+};
+$('list').onchange = async e => { const t = e.target;
+  if (t.dataset.txt) S.text[t.dataset.txt] = t.value;
+  if (t.dataset.set) { S.text[t.dataset.set] = t.value; if (t.dataset.set.endsWith('#side')) S.text['handover#area'] = ''; }
+  await save(); render(); };
+
+/* ---- send ---- */
+const fmtDate = v => { const d = new Date(v+'T12:00:00'); return isNaN(d) ? v : d.toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short',year:'numeric'}).replace(/,/g,''); };
+const slug = s => s.replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'');
+function msg(t, bad){ $('msg').innerHTML = t; $('msg').style.color = bad ? 'var(--red)' : 'var(--ink)'; }
+function lostImage(label){ const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 1100; c.height = 700;
+  x.fillStyle = '#fde6e4'; x.fillRect(0, 0, 1100, 700); x.fillStyle = '#d11a10'; x.textBaseline = 'top';
+  x.font = '700 56px sans-serif'; x.fillText('PHOTO LOST — RETAKE', 50, 220, 1000); x.font = '36px sans-serif'; x.fillText(label, 50, 320, 1000);
+  return c.toDataURL('image/jpeg', 0.9); }
+function stamp(src, label){ return new Promise(res => { const img = new Image();
+  img.onload = () => { const w = img.width, band = Math.max(48, Math.round(w*0.05)), c = document.createElement('canvas');
+    c.width = w; c.height = img.height + band; const x = c.getContext('2d');
+    x.fillStyle = '#16191c'; x.fillRect(0, 0, w, band); x.fillStyle = '#fff'; x.font = `600 ${Math.round(band*0.48)}px sans-serif`; x.textBaseline = 'middle';
+    x.fillText(label, Math.round(band*0.3), band/2, w - band*0.6); x.drawImage(img, 0, band); res(c.toDataURL('image/jpeg', 0.85)); };
+  img.onerror = () => res(lostImage(label)); img.src = src; }); }
+function checklistImage(L){ const W = 1100, P = 36, F = 26, LH = 38, c = document.createElement('canvas'), x = c.getContext('2d'); x.font = `${F}px sans-serif`;
+  const rows = []; for (const line of L) { if (!line) { rows.push(''); continue; } const ind = (line.match(/^ */)||[''])[0]; let cur = '';
+    for (const w of line.trim().split(' ')) { const t = cur ? cur+' '+w : ind+w; if (x.measureText(t).width > W-2*P && cur) { rows.push(cur); cur = ind+'   '+w; } else cur = t; } rows.push(cur); }
+  c.width = W; c.height = P*2 + rows.length*LH; x.fillStyle = '#fff'; x.fillRect(0, 0, W, c.height); x.textBaseline = 'top';
+  rows.forEach((t, i) => { const s = t.trim(); x.font = `${/^(==|SHIFT)/.test(s)?'700 ':''}${F}px sans-serif`;
+    x.fillStyle = /MISSING|^Missing required: (?!none)/.test(s) ? '#d11a10' : /^\[OK/.test(s) ? '#178a3e' : '#111'; x.fillText(t, P, P + i*LH); });
+  return c.toDataURL('image/jpeg', 0.9); }
+async function toFile(dataUrl, name){ const b = await (await fetch(dataUrl)).blob(); return new File([b], name, {type:'image/jpeg'}); }
+
+$('sendBtn').onclick = () => {
+  if (!$('sup').value.trim()) { msg('Write your name first.', 1); $('sup').focus(); return; }
+  const miss = REPORTS.filter(isMissing);
+  if (!miss.length) return prepare(miss);
+  sheet(`<h2>${miss.length} reports have no photo</h2><p class="hint">${esc(miss.slice(0,6).map(r=>r.n).join(', '))}${miss.length>6?'…':''}</p><p class="hint">You do <b>not</b> need all photos. You can send what you have now.</p>
+    <div class="row"><button class="btn on" id="sendAny" style="flex:1;min-height:56px;font-size:18px">Send what I have</button></div><div class="row"><button class="btn out" id="backAny" style="flex:1">Go back and add photos</button></div>`,
+    () => { $('backAny').onclick = closeSheet; $('sendAny').onclick = () => { closeSheet(); prepare(miss); }; });
+};
+
+async function prepare(miss){
+  msg('Preparing photos…');
+  const L = [`SHIFT REPORTS CHECKLIST`, `Date: ${fmtDate($('date').value)}`, `Shift: ${$('shift').value}`, `Supervisor: ${$('sup').value.trim()}`, `Sent: ${new Date().toLocaleString('en-GB')}`, `Device: v3.0`, ''];
+  const items = []; let n = 0;
+  for (const [sec] of SECTIONS) { L.push('== '+sec.toUpperCase()+' ==');
+    for (const r of REPORTS.filter(x => x.sec===sec)) {
+      const ph = S.photos[r.k]||[]; ph.forEach((b,i) => { items.push({b, name:`${String(REPORTS.indexOf(r)+1).padStart(2,'0')}_${slug(r.k)}_p${i+1}.jpg`, label:`${r.n} p${i+1}`}); n++; });
+      const used = ph.length || isDone(r) || S.skip[r.k] || r.req; if (!used) continue;
+      const s = ph.length ? `OK (${ph.length} photo${ph.length>1?'s':''})` : S.skip[r.k] ? 'NOT RUN TODAY' : isDone(r) ? 'OK (written)' : 'MISSING';
+      L.push(`[${s}] ${r.n}`);
+      if (r.kind==='handover') { const hd = S.text[r.k+'#done']; L.push(`    Area: ${S.text[r.k+'#side']||'-'} / ${S.text[r.k+'#area']||'-'}`, `    Plan finished: ${hd ? hd.toUpperCase() : '-'}`); }
+      const t = (S.text[r.k]||'').trim(); if (t) t.split('\n').forEach(x => L.push('    '+x));
+    } L.push(''); }
+  L.push(`Total photos: ${n}`, `Missing required: ${miss.length ? miss.map(r=>r.n).join(', ') : 'none'}`);
+  const head = `${fmtDate($('date').value)} · ${$('shift').value}`;
+  const pics = [{src: checklistImage(L), name:'00_CHECKLIST.jpg', label:'CHECKLIST'}];
+  for (const it of items) pics.push({src: await stamp(it.b, `${head} · ${it.label}`), name: it.name, label: it.label});
+  let files = null;
+  try { if (navigator.canShare) { const f = []; for (const p of pics) f.push(await toFile(p.src, p.name)); if (navigator.canShare({files:f})) files = f; } } catch(e){ files = null; }
+  msg('');
+  if (!files) return showGallery(pics, L);
+  // share needs a fresh tap after the async work
+  sheet(`<h2>✓ Ready: ${pics.length} pictures</h2><p class="hint">Checklist + ${n} report photo${n===1?'':'s'} · ${esc(head)}</p>
+    <ol class="steps"><li>Tap <b>📤 Send now</b>.</li><li>Choose <b>WhatsApp</b> → choose the manager → <b>Send</b>.</li></ol>
+    <div class="row"><button class="btn on" id="shareS" style="flex:1;min-height:56px;font-size:18px">📤 Send now</button></div>
+    <div class="row"><button class="btn out" id="cancelS" style="flex:1">Cancel</button></div>`,
+    () => { $('cancelS').onclick = closeSheet;
+      $('shareS').onclick = async () => {
+        try { await navigator.share({files}); closeSheet(); msg('✓ Sent. Keep the photos until the manager says OK, then Clear this shift.'); }
+        catch(e) { if (e && e.name === 'AbortError') return; closeSheet(); showGallery(pics, L); } }; });
+}
+
+/* fallback when the phone cannot share files: press-and-hold to save each picture */
+function showGallery(pics, L){
+  const g = $('gal2'), total = pics.length;
+  g.innerHTML = `<div class="gtop"><b>Send ${total} pictures</b><button class="btn out" id="gClose">Close</button></div>
+    <ol class="steps"><li><b>Press and hold</b> each picture → <b>Save to Photos</b> (Android: <b>Download image</b>).</li>
+    <li>Open WhatsApp → manager → 📷 → select the new pictures → Send.</li></ol>
+    ${pics.map((p, i) => `<div class="gi"><div class="gl">${i+1} / ${total} · ${esc(p.label)}</div><img src="${p.src}" alt=""></div>`).join('')}
+    <div class="row"><button class="btn" id="gClose2" style="flex:1">Done</button></div>`;
+  g.classList.add('show'); g.scrollTop = 0;
+  $('gClose').onclick = $('gClose2').onclick = () => g.classList.remove('show');
+}
+
+$('clearBtn').onclick = () => sheet(`<h2>Clear this shift?</h2><p class="hint">All photos and notes for ${esc(fmtDate($('date').value))} · ${esc($('shift').value)} will be deleted from this phone. Do this only after the manager received them.</p>
+  <div class="row"><button class="btn red" id="yesC" style="flex:1">Delete</button><button class="btn out" id="noC" style="flex:1">Cancel</button></div>`,
+  () => { $('noC').onclick = closeSheet; $('yesC').onclick = async () => { await kv('del', key()); S = {photos:{}, skip:{}, text:{}}; closeSheet(); msg(''); render(); }; });
+
+(async () => {
+  await openDb(); const last = lsGet('sup:last') || {}, n = new Date();
+  const today = `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;
+  $('date').value = last.date || today; $('shift').value = last.shift || 'Day'; $('sup').value = last.sup || '';
+  open['Planning & people'] = true;
+  await load(); render();
+  $('date').onchange = $('shift').onchange = async () => { await load(); save(); msg(''); render(); };
+  $('sup').onchange = save; $('q').oninput = render;
+})();
+}
+</script>
+</body>
+</html>
