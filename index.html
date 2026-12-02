@@ -80,7 +80,7 @@ main{padding:12px max(4vw,10px);max-width:760px;margin:0 auto}
   <input class="search" id="q" type="search" placeholder="Search report or machine (VEMAG, cooker, multivac…)">
   <div id="list"></div>
   <div class="row" style="justify-content:center"><button class="btn out" id="clearBtn">Clear this shift</button></div>
-  <div class="foot">Photos stay on this phone until you clear the shift · v3.0</div>
+  <div class="foot">Photos stay on this phone until you clear the shift · v3.1</div>
 </main>
 <div class="send"><div id="msg"></div><div class="in"><button class="btn" id="sendBtn">Send on WhatsApp</button></div></div>
 
@@ -97,17 +97,17 @@ const SECTIONS = [
     ['attendance','Attendance / absences',1,'text']]],
   ['Low risk', [
     ['defrost','Defrost',1],['butchery-ct','Butchery — chicken & turkey',1],['butchery-beef','Butchery — beef',1],
-    ['injection','Injection',1],['grinding','Meat grinding',1],['spice','Spice preparation',1],['batch-prep','Batch preparation (bowl cutter)',1],
+    ['brine','Brine preparation',0],['injection','Injection',1],['grinding','Meat grinding',1],['spice','Spice preparation',1],['batch-prep','Batch preparation (bowl cutter)',1],
     ['tumbler','Tumbler',1],['filling-handtmann','Filling — Handtmann',1],['filling-vemag','Filling — VEMAG',1],
     ['arranging-lr','Arranging (moulds / trays)',0],['vc999-lr','VC999 vacuum — Low risk',0],
-    ['basturma-press','Basturma pressing',0],['basturma-turn','Basturma turning',0]]],
+    ['basturma-press','Basturma pressing',0],['basturma-turn','Basturma turning',0],['chiller-lr','Low Risk Chiller Checklist',0]]],
   ['Cooking', [['cooker-a','Cooker A (incl. blast chiller)',1],['cooker-b','Cooker B (incl. blast chiller)',1],['cooker-c','Cooker C (incl. blast chiller)',1]]],
   ['High risk', [
-    ['unmold-dip','Unmoulding / peeling / dipping',0],['stamping','Stamping (hardwood)',0],['sausage-peeling','Sausage peeling',0],
+    ['unmold-dip','Unmoulding / dipping / stamping',0],['sausage-peeling','Sausage peeling',0],
     ['basturma-coating','Basturma coating',0],['basturma-loop','Basturma looping',0],['drying-rooms','Drying rooms (basturma / pepperoni)',0],
     ['shrink','Shrink & pasteurisation',0],['mortadella-packing','Mortadella packing',1],['prime-cuts','Prime cuts packing',1],
     ['multivac','Multivac (slice room)',1],['metal-detector','Metal detector',1],['inkjet','Inkjet printing',1],
-    ['blast-freezer','Blast freezer',0],['fg-packing','FG packing report (hand-over to warehouse)',0]]],
+    ['blast-freezer','Blast freezer',0],['fg-packing','FG packing report (hand-over to warehouse)',0],['chiller-hr','High Risk Chiller Checklist',0]]],
   ['End of shift', [['sf-stock','Semi-finished stock (WIP left at end of shift)',1,'text'],['handover','Shift handover',1,'handover']]],
   ['Other', [['waste','Waste & recycle',0],['breakdowns','Breakdowns / maintenance',0],['other','Other (any extra form)',0]]]
 ];
@@ -135,7 +135,7 @@ const key = () => $('date').value + '|' + $('shift').value;
 async function load(){ S = (await kv('get', key())) || {photos:{}, skip:{}, text:{}}; S.text = S.text || {}; }
 async function save(){ await kv('put', key(), S); lsSet('sup:last', {date:$('date').value, shift:$('shift').value, sup:$('sup').value}); }
 
-function isMissing(r){ if (!r.req || S.skip[r.k]) return false; if ((S.photos[r.k]||[]).length) return false;
+function isMissing(r){ if (S.skip[r.k]) return false; if ((S.photos[r.k]||[]).length) return false;
   if (r.kind==='text' && (S.text[r.k]||'').trim()) return false; if (r.kind==='handover' && S.text[r.k+'#done']) return false; return true; }
 function isDone(r){ return (S.photos[r.k]||[]).length || (r.kind==='text' && (S.text[r.k]||'').trim()) || (r.kind==='handover' && S.text[r.k+'#done']); }
 
@@ -143,12 +143,12 @@ function render(){
   const q = $('q').value.trim().toLowerCase(); let html = '';
   for (const [sec] of SECTIONS) {
     const rs = REPORTS.filter(r => r.sec===sec && (!q || (r.n+' '+r.k).toLowerCase().includes(q))); if (!rs.length) continue;
-    const done = rs.filter(isDone).length, miss = rs.filter(isMissing).length, isOpen = q || open[sec];
+    const done = rs.filter(isDone).length, miss = 0, isOpen = q || open[sec];
     html += `<div class="sec"><button class="sh" data-sec="${esc(sec)}" aria-expanded="${!!isOpen}"><span>${isOpen?'▾':'▸'} ${esc(sec)}</span><span class="c">${done}/${rs.length} done${miss?` · <b>${miss} missing</b>`:''}</span></button>`;
     if (isOpen) for (const r of rs) {
       const ph = S.photos[r.k]||[], sk = S.skip[r.k], txt = S.text[r.k]||'', hd = S.text[r.k+'#done'];
       const st = isDone(r) ? `<span class="st done">✓ ${ph.length ? ph.length+' photo'+(ph.length>1?'s':'') : r.kind==='handover' ? 'Plan '+(hd==='yes'?'finished':'not finished') : 'written'}</span>`
-        : sk ? '<span class="st skip">Not run</span>' : r.req ? '<span class="st miss">Missing</span>' : '<span class="st opt">if run today</span>';
+        : sk ? '<span class="st skip">Not run</span>' : '<span class="st opt">No photo</span>';
       html += `<div class="rep"><div class="rt"><span class="rn">${esc(r.n)}</span>${st}</div>`;
       if (r.kind==='handover') {
         const side = S.text[r.k+'#side']||'', area = S.text[r.k+'#area']||'';
@@ -157,27 +157,36 @@ function render(){
           <div class="row" style="align-items:center"><span style="font-weight:600">Plan finished?</span><button class="btn ${hd==='yes'?'on':'out'}" data-hd="yes" data-k="${r.k}">Yes</button><button class="btn ${hd==='no'?'red':'out'}" data-hd="no" data-k="${r.k}">No</button></div>`;
       }
       if (r.kind!=='photo') html += `<textarea rows="3" style="margin-top:10px" placeholder="${esc(HINT[r.k]||'')}" data-txt="${r.k}">${esc(txt)}</textarea>`;
-      if (ph.length) html += `<div class="th">${ph.map((b,i)=>`<div><img alt="" src="${b}"><span>p${i+1}</span><button aria-label="Delete photo ${i+1}" data-del="${r.k}" data-i="${i}">×</button></div>`).join('')}</div>`;
+      if (ph.length) html += `<div class="th">${ph.map((b,i)=>`<div><img alt="" src="${thOf(b)}"><span>p${i+1}</span><button aria-label="Delete photo ${i+1}" data-del="${r.k}" data-i="${i}">×</button></div>`).join('')}</div>`;
       html += `<div class="row"><button class="btn" data-cam="${r.k}">${ph.length?'＋ Add photo':'📷 Camera'}</button><button class="btn out" data-gal="${r.k}">Gallery (many)</button><button class="btn out" data-skip="${r.k}">${sk?'Undo not run':'Not run today'}</button></div></div>`;
     }
     html += '</div>';
   }
   $('list').innerHTML = html || '<p class="hint" style="text-align:center">No report matches your search.</p>';
-  const req = REPORTS.filter(r => r.req && !S.skip[r.k]), got = req.filter(r => !isMissing(r)).length;
+  const req = REPORTS.filter(r => !S.skip[r.k]), got = req.filter(r => !isMissing(r)).length;
   const p = req.length ? Math.round(got/req.length*100) : 100;
-  $('pct').textContent = p+'%'; $('barI').style.width = p+'%'; $('cnt').textContent = `${got} of ${req.length} required`;
+  $('pct').textContent = p+'%'; $('barI').style.width = p+'%'; $('cnt').textContent = `${got} of ${req.length} sent`;
 }
 
 /* photos: shrink to ~1800px JPEG, stored as data URL */
 function blobToDataURL(b){ return new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.onerror = () => r(''); f.readAsDataURL(b); }); }
-function shrink(file){ return new Promise(res => { const u = URL.createObjectURL(file), img = new Image();
-  img.onload = () => { const m = 1800, s = Math.min(1, m/Math.max(img.width, img.height)), c = document.createElement('canvas');
-    c.width = Math.round(img.width*s); c.height = Math.round(img.height*s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', 0.82)); };
-  img.onerror = () => { URL.revokeObjectURL(u); blobToDataURL(file).then(res); }; img.src = u; }); }
+/* stamp + shrink once, at capture time, so Send is instant */
+function shrink(file, label){ return new Promise(res => { const u = URL.createObjectURL(file), img = new Image();
+  img.onload = () => { const m = 1400, s = Math.min(1, m/Math.max(img.width, img.height)), w = Math.round(img.width*s), h = Math.round(img.height*s);
+    const band = Math.max(44, Math.round(w*0.05)), c = document.createElement('canvas'); c.width = w; c.height = h + band; const x = c.getContext('2d');
+    x.fillStyle = '#16191c'; x.fillRect(0, 0, w, band); x.fillStyle = '#fff'; x.font = `600 ${Math.round(band*0.48)}px sans-serif`; x.textBaseline = 'middle';
+    x.fillText(label, Math.round(band*0.3), band/2, w - band*0.6); x.drawImage(img, 0, band, w, h);
+    const full = c.toDataURL('image/jpeg', 0.78), t = document.createElement('canvas'), ts = 128/Math.max(w, h);
+    t.width = Math.round(w*ts); t.height = Math.round(h*ts); t.getContext('2d').drawImage(img, 0, 0, t.width, t.height);
+    URL.revokeObjectURL(u); res({full, th: t.toDataURL('image/jpeg', 0.6)}); };
+  img.onerror = () => { URL.revokeObjectURL(u); res({full: lostImage(label), th: ''}); }; img.src = u; }); }
+const fullOf = p => typeof p === 'string' ? p : p.full, thOf = p => typeof p === 'string' ? p : (p.th || p.full);
 async function addFiles(k, files, fromCam){
   if (!files.length) return; S.photos[k] = S.photos[k] || []; delete S.skip[k];
-  for (const f of files) S.photos[k].push(await shrink(f));
+  const r = REPORTS.find(x => x.k===k), head = `${fmtDate($('date').value)} · ${$('shift').value}`;
+  msg('Saving photo…');
+  for (const f of files) S.photos[k].push(await shrink(f, `${head} · ${r.n} p${S.photos[k].length+1}`));
+  msg('');
   open[REPORTS.find(r=>r.k===k).sec] = true; await save(); render();
   if (fromCam) sheet(`<h2>✓ Photo ${S.photos[k].length} saved</h2><p class="hint">${esc(REPORTS.find(r=>r.k===k).n)}</p><div class="row"><button class="btn" id="nextP" style="flex:1">Next photo</button><button class="btn out" id="doneP" style="flex:1">Done</button></div>`,
     () => { $('nextP').onclick = () => { closeSheet(); target = k; $('cam').click(); }; $('doneP').onclick = closeSheet; });
@@ -223,14 +232,13 @@ function checklistImage(L){ const W = 1100, P = 36, F = 26, LH = 38, c = documen
     for (const w of line.trim().split(' ')) { const t = cur ? cur+' '+w : ind+w; if (x.measureText(t).width > W-2*P && cur) { rows.push(cur); cur = ind+'   '+w; } else cur = t; } rows.push(cur); }
   c.width = W; c.height = P*2 + rows.length*LH; x.fillStyle = '#fff'; x.fillRect(0, 0, W, c.height); x.textBaseline = 'top';
   rows.forEach((t, i) => { const s = t.trim(); x.font = `${/^(==|SHIFT)/.test(s)?'700 ':''}${F}px sans-serif`;
-    x.fillStyle = /MISSING|^Missing required: (?!none)/.test(s) ? '#d11a10' : /^\[OK/.test(s) ? '#178a3e' : '#111'; x.fillText(t, P, P + i*LH); });
+    x.fillStyle = /NO PHOTO|^No photo: (?!0$)/.test(s) ? '#d11a10' : /^\[OK/.test(s) ? '#178a3e' : '#111'; x.fillText(t, P, P + i*LH); });
   return c.toDataURL('image/jpeg', 0.9); }
 async function toFile(dataUrl, name){ const b = await (await fetch(dataUrl)).blob(); return new File([b], name, {type:'image/jpeg'}); }
 
 $('sendBtn').onclick = () => {
   if (!$('sup').value.trim()) { msg('Write your name first.', 1); $('sup').focus(); return; }
-  const miss = REPORTS.filter(isMissing);
-  if (!miss.length) return prepare(miss);
+  return prepare(REPORTS.filter(isMissing));
   sheet(`<h2>${miss.length} reports have no photo</h2><p class="hint">${esc(miss.slice(0,6).map(r=>r.n).join(', '))}${miss.length>6?'…':''}</p><p class="hint">You do <b>not</b> need all photos. You can send what you have now.</p>
     <div class="row"><button class="btn on" id="sendAny" style="flex:1;min-height:56px;font-size:18px">Send what I have</button></div><div class="row"><button class="btn out" id="backAny" style="flex:1">Go back and add photos</button></div>`,
     () => { $('backAny').onclick = closeSheet; $('sendAny').onclick = () => { closeSheet(); prepare(miss); }; });
@@ -238,23 +246,22 @@ $('sendBtn').onclick = () => {
 
 async function prepare(miss){
   msg('Preparing photos…');
-  const L = [`SHIFT REPORTS CHECKLIST`, `Date: ${fmtDate($('date').value)}`, `Shift: ${$('shift').value}`, `Supervisor: ${$('sup').value.trim()}`, `Sent: ${new Date().toLocaleString('en-GB')}`, `Device: v3.0`, ''];
+  const L = [`SHIFT REPORTS CHECKLIST`, `Date: ${fmtDate($('date').value)}`, `Shift: ${$('shift').value}`, `Supervisor: ${$('sup').value.trim()}`, `Sent: ${new Date().toLocaleString('en-GB')}`, `Device: v3.1`, ''];
   const items = []; let n = 0;
   for (const [sec] of SECTIONS) { L.push('== '+sec.toUpperCase()+' ==');
     for (const r of REPORTS.filter(x => x.sec===sec)) {
       const ph = S.photos[r.k]||[]; ph.forEach((b,i) => { items.push({b, name:`${String(REPORTS.indexOf(r)+1).padStart(2,'0')}_${slug(r.k)}_p${i+1}.jpg`, label:`${r.n} p${i+1}`}); n++; });
-      const used = ph.length || isDone(r) || S.skip[r.k] || r.req; if (!used) continue;
-      const s = ph.length ? `OK (${ph.length} photo${ph.length>1?'s':''})` : S.skip[r.k] ? 'NOT RUN TODAY' : isDone(r) ? 'OK (written)' : 'MISSING';
+      const s = ph.length ? `OK (${ph.length} photo${ph.length>1?'s':''})` : S.skip[r.k] ? 'NOT RUN TODAY' : isDone(r) ? 'OK (written)' : 'NO PHOTO';
       L.push(`[${s}] ${r.n}`);
       if (r.kind==='handover') { const hd = S.text[r.k+'#done']; L.push(`    Area: ${S.text[r.k+'#side']||'-'} / ${S.text[r.k+'#area']||'-'}`, `    Plan finished: ${hd ? hd.toUpperCase() : '-'}`); }
       const t = (S.text[r.k]||'').trim(); if (t) t.split('\n').forEach(x => L.push('    '+x));
     } L.push(''); }
-  L.push(`Total photos: ${n}`, `Missing required: ${miss.length ? miss.map(r=>r.n).join(', ') : 'none'}`);
+  L.push(`Total photos: ${n}`, `No photo: ${miss.length}`);
   const head = `${fmtDate($('date').value)} · ${$('shift').value}`;
   const pics = [{src: checklistImage(L), name:'00_CHECKLIST.jpg', label:'CHECKLIST'}];
-  for (const it of items) pics.push({src: await stamp(it.b, `${head} · ${it.label}`), name: it.name, label: it.label});
+  for (const it of items) pics.push({src: typeof it.b === 'string' ? await stamp(it.b, `${head} · ${it.label}`) : it.b.full, name: it.name, label: it.label});
   let files = null;
-  try { if (navigator.canShare) { const f = []; for (const p of pics) f.push(await toFile(p.src, p.name)); if (navigator.canShare({files:f})) files = f; } } catch(e){ files = null; }
+  try { if (navigator.canShare) { const f = await Promise.all(pics.map(p => toFile(p.src, p.name))); if (navigator.canShare({files:f})) files = f; } } catch(e){ files = null; }
   msg('');
   if (!files) return showGallery(pics, L);
   // share needs a fresh tap after the async work
