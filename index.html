@@ -68,7 +68,7 @@ main{padding:12px max(4vw,10px);max-width:760px;margin:0 auto}
 <body>
 <header>
   <h1>Shift reports</h1>
-  <div class="sub">Photograph every form, then tap Send</div>
+  <div class="sub">Photograph every form, then tap Send reports</div>
   <div class="meta">
     <div><label class="f" for="date">Date</label><input type="date" id="date"></div>
     <div><label class="f" for="shift">Shift</label><select id="shift"><option>Day</option><option>Night</option></select></div>
@@ -80,9 +80,9 @@ main{padding:12px max(4vw,10px);max-width:760px;margin:0 auto}
   <input class="search" id="q" type="search" placeholder="Search report or machine (VEMAG, cooker, multivac…)">
   <div id="list"></div>
   <div class="row" style="justify-content:center"><button class="btn out" id="clearBtn">Clear this shift</button></div>
-  <div class="foot">Photos stay on this phone until you clear the shift · v3.1</div>
+  <div class="foot">Photos stay on this phone until you clear the shift · v4.0</div>
 </main>
-<div class="send"><div id="msg"></div><div class="in"><button class="btn" id="sendBtn">Send on WhatsApp</button></div></div>
+<div class="send"><div id="msg"></div><div class="in"><button class="btn on" id="sendBtn">⬆ Send reports</button></div></div>
 
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <input type="file" id="gal" accept="image/*" multiple hidden>
@@ -157,7 +157,7 @@ function render(){
           <div class="row" style="align-items:center"><span style="font-weight:600">Plan finished?</span><button class="btn ${hd==='yes'?'on':'out'}" data-hd="yes" data-k="${r.k}">Yes</button><button class="btn ${hd==='no'?'red':'out'}" data-hd="no" data-k="${r.k}">No</button></div>`;
       }
       if (r.kind!=='photo') html += `<textarea rows="3" style="margin-top:10px" placeholder="${esc(HINT[r.k]||'')}" data-txt="${r.k}">${esc(txt)}</textarea>`;
-      if (ph.length) html += `<div class="th">${ph.map((b,i)=>`<div><img alt="" src="${thOf(b)}"><span>p${i+1}</span><button aria-label="Delete photo ${i+1}" data-del="${r.k}" data-i="${i}">×</button></div>`).join('')}</div>`;
+      if (ph.length) html += `<div class="th">${ph.map((b,i)=>`<div><img alt="" src="${thOf(b)}"><span>p${i+1}${b && b.sent ? ' ☁✓' : ''}</span><button aria-label="Delete photo ${i+1}" data-del="${r.k}" data-i="${i}">×</button></div>`).join('')}</div>`;
       html += `<div class="row"><button class="btn" data-cam="${r.k}">${ph.length?'＋ Add photo':'📷 Camera'}</button><button class="btn out" data-gal="${r.k}">Gallery (many)</button><button class="btn out" data-skip="${r.k}">${sk?'Undo not run':'Not run today'}</button></div></div>`;
     }
     html += '</div>';
@@ -172,11 +172,11 @@ function render(){
 function blobToDataURL(b){ return new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.onerror = () => r(''); f.readAsDataURL(b); }); }
 /* stamp + shrink once, at capture time, so Send is instant */
 function shrink(file, label){ return new Promise(res => { const u = URL.createObjectURL(file), img = new Image();
-  img.onload = () => { const m = 1400, s = Math.min(1, m/Math.max(img.width, img.height)), w = Math.round(img.width*s), h = Math.round(img.height*s);
+  img.onload = () => { const m = 2400, s = Math.min(1, m/Math.max(img.width, img.height)), w = Math.round(img.width*s), h = Math.round(img.height*s);
     const band = Math.max(44, Math.round(w*0.05)), c = document.createElement('canvas'); c.width = w; c.height = h + band; const x = c.getContext('2d');
     x.fillStyle = '#16191c'; x.fillRect(0, 0, w, band); x.fillStyle = '#fff'; x.font = `600 ${Math.round(band*0.48)}px sans-serif`; x.textBaseline = 'middle';
     x.fillText(label, Math.round(band*0.3), band/2, w - band*0.6); x.drawImage(img, 0, band, w, h);
-    const full = c.toDataURL('image/jpeg', 0.78), t = document.createElement('canvas'), ts = 128/Math.max(w, h);
+    const full = c.toDataURL('image/jpeg', 0.88), t = document.createElement('canvas'), ts = 128/Math.max(w, h);
     t.width = Math.round(w*ts); t.height = Math.round(h*ts); t.getContext('2d').drawImage(img, 0, 0, t.width, t.height);
     URL.revokeObjectURL(u); res({full, th: t.toDataURL('image/jpeg', 0.6)}); };
   img.onerror = () => { URL.revokeObjectURL(u); res({full: lostImage(label), th: ''}); }; img.src = u; }); }
@@ -236,7 +236,8 @@ function checklistImage(L){ const W = 1100, P = 36, F = 26, LH = 38, c = documen
   return c.toDataURL('image/jpeg', 0.9); }
 async function toFile(dataUrl, name){ const b = await (await fetch(dataUrl)).blob(); return new File([b], name, {type:'image/jpeg'}); }
 
-$('sendBtn').onclick = () => {
+$('sendBtn').onclick = () => sendDrive();
+function sendWhatsApp() {
   if (!$('sup').value.trim()) { msg('Write your name first.', 1); $('sup').focus(); return; }
   return prepare(REPORTS.filter(isMissing));
   sheet(`<h2>${miss.length} reports have no photo</h2><p class="hint">${esc(miss.slice(0,6).map(r=>r.n).join(', '))}${miss.length>6?'…':''}</p><p class="hint">You do <b>not</b> need all photos. You can send what you have now.</p>
@@ -244,9 +245,58 @@ $('sendBtn').onclick = () => {
     () => { $('backAny').onclick = closeSheet; $('sendAny').onclick = () => { closeSheet(); prepare(miss); }; });
 };
 
+/* ---- upload straight to the factory Google Drive ---- */
+const RECEIVER = 'https://script.google.com/macros/s/AKfycbxuGW0dsebdf4q2foTfTMr2l7HN0fMbK36IVqmcJHufkaVeM7Rtf5Xjd_LgmTdkH25D/exec';
+const RKEY = 'O-Zt0_WecG0a-bAiqxNiVrRI';
+let sending = false;
+function checklistLines(miss){
+  const L = [`SHIFT REPORTS CHECKLIST`, `Date: ${fmtDate($('date').value)}`, `Shift: ${$('shift').value}`, `Supervisor: ${$('sup').value.trim()}`, `Sent: ${new Date().toLocaleString('en-GB')}`, `Device: v4.0`, ''];
+  let n = 0;
+  for (const [sec] of SECTIONS) { L.push('== '+sec.toUpperCase()+' ==');
+    for (const r of REPORTS.filter(x => x.sec===sec)) {
+      const ph = S.photos[r.k]||[]; n += ph.length;
+      const st = ph.length ? `OK (${ph.length} photo${ph.length>1?'s':''})` : S.skip[r.k] ? 'NOT RUN TODAY' : isDone(r) ? 'OK (written)' : 'NO PHOTO';
+      L.push(`[${st}] ${r.n}`);
+      if (r.kind==='handover') { const hd = S.text[r.k+'#done']; L.push(`    Area: ${S.text[r.k+'#side']||'-'} / ${S.text[r.k+'#area']||'-'}`, `    Plan finished: ${hd ? hd.toUpperCase() : '-'}`); }
+      const t = (S.text[r.k]||'').trim(); if (t) t.split('\n').forEach(x => L.push('    '+x));
+    } L.push(''); }
+  L.push(`Total photos: ${n}`, `No photo: ${miss.length}`);
+  return L;
+}
+async function post(body){
+  const r = await fetch(RECEIVER, {method: 'POST', body: JSON.stringify(body)});
+  const j = await r.json(); if (!j.ok) throw new Error(j.err || 'failed');
+}
+async function sendDrive(){
+  if (sending) return;
+  if (!$('sup').value.trim()) { msg('Write your name first.', 1); $('sup').focus(); return; }
+  if (!navigator.onLine) { msg('No internet. Connect to Wi-Fi or mobile data, then tap Send again.', 1); return; }
+  sending = true; $('sendBtn').disabled = true;
+  const meta = {key: RKEY, date: $('date').value, shift: $('shift').value, supervisor: $('sup').value.trim()};
+  const jobs = [];
+  for (const r of REPORTS) (S.photos[r.k]||[]).forEach((p, i, arr) => {
+    if (typeof p === 'string') p = arr[i] = {full: p, th: p};
+    if (!p.sent) jobs.push({p, name: `${String(REPORTS.indexOf(r)+1).padStart(2,'0')}_${slug(r.k)}_p${i+1}_${Date.now().toString(36).slice(-4)}.jpg`});
+  });
+  let ok = 0, fail = 0;
+  for (const j of jobs) {
+    msg(`Uploading ${ok+fail+1} / ${jobs.length}… keep this page open`);
+    try { await post({...meta, file: {name: j.name, type: 'image/jpeg', data: j.p.full.split(',')[1]}}); j.p.sent = true; ok++; await save(); }
+    catch(e) { fail++; }
+  }
+  try { await post({...meta, checklist: checklistLines(REPORTS.filter(isMissing)).join('\n')}); } catch(e) { fail++; }
+  sending = false; $('sendBtn').disabled = false; render();
+  const total = REPORTS.reduce((a, r) => a + (S.photos[r.k]||[]).length, 0);
+  if (fail) { msg(`⚠ ${fail} not sent. Check the internet and tap Send reports again — only the missing ones will go.`, 1); return; }
+  msg(`✓ All ${total} photos are in the Drive. Nothing else to do.`);
+  sheet(`<h2>✓ Sent</h2><p class="hint">${ok} new photo${ok===1?'':'s'} uploaded now · ${total} in total for ${esc(fmtDate($('date').value))} · ${esc($('shift').value)}</p>
+    <p class="hint">You can add more photos later and tap Send reports again. Only the new ones will be sent.</p>
+    <div class="row"><button class="btn on" id="okD" style="flex:1;min-height:52px">OK</button></div>`, () => { $('okD').onclick = closeSheet; });
+}
+
 async function prepare(miss){
   msg('Preparing photos…');
-  const L = [`SHIFT REPORTS CHECKLIST`, `Date: ${fmtDate($('date').value)}`, `Shift: ${$('shift').value}`, `Supervisor: ${$('sup').value.trim()}`, `Sent: ${new Date().toLocaleString('en-GB')}`, `Device: v3.1`, ''];
+  const L = [`SHIFT REPORTS CHECKLIST`, `Date: ${fmtDate($('date').value)}`, `Shift: ${$('shift').value}`, `Supervisor: ${$('sup').value.trim()}`, `Sent: ${new Date().toLocaleString('en-GB')}`, `Device: v4.0`, ''];
   const items = []; let n = 0;
   for (const [sec] of SECTIONS) { L.push('== '+sec.toUpperCase()+' ==');
     for (const r of REPORTS.filter(x => x.sec===sec)) {
