@@ -80,12 +80,12 @@ main{padding:12px max(4vw,10px);max-width:760px;margin:0 auto}
   <input class="search" id="q" type="search" placeholder="Search report or machine (VEMAG, cooker, multivac…)">
   <div id="list"></div>
   <div class="row" style="justify-content:center"><button class="btn out" id="clearBtn">Clear this shift</button></div>
-  <div class="foot">Photos stay on this phone until you clear the shift · v4.0</div>
+  <div class="foot">Photos stay on this phone until you clear the shift · v4.1</div>
 </main>
 <div class="send"><div id="msg"></div><div class="in"><button class="btn on" id="sendBtn">⬆ Send reports</button></div></div>
 
-<input type="file" id="cam" accept="image/*" capture="environment" hidden>
-<input type="file" id="gal" accept="image/*" multiple hidden>
+<input type="file" id="cam" accept="image/*" capture="environment" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0">
+<input type="file" id="gal" accept="image/*" multiple style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0">
 <div class="sheet" id="sheet"><div class="box" id="sheetBox"></div></div>
 <div class="gal" id="gal2"></div>
 
@@ -250,7 +250,7 @@ const RECEIVER = 'https://script.google.com/macros/s/AKfycbxuGW0dsebdf4q2foTfTMr
 const RKEY = 'O-Zt0_WecG0a-bAiqxNiVrRI';
 let sending = false;
 function checklistLines(miss){
-  const L = [`SHIFT REPORTS CHECKLIST`, `Date: ${fmtDate($('date').value)}`, `Shift: ${$('shift').value}`, `Supervisor: ${$('sup').value.trim()}`, `Sent: ${new Date().toLocaleString('en-GB')}`, `Device: v4.0`, ''];
+  const L = [`SHIFT REPORTS CHECKLIST`, `Date: ${fmtDate($('date').value)}`, `Shift: ${$('shift').value}`, `Supervisor: ${$('sup').value.trim()}`, `Sent: ${new Date().toLocaleString('en-GB')}`, `Device: v4.1`, ''];
   let n = 0;
   for (const [sec] of SECTIONS) { L.push('== '+sec.toUpperCase()+' ==');
     for (const r of REPORTS.filter(x => x.sec===sec)) {
@@ -278,12 +278,15 @@ async function sendDrive(){
     if (typeof p === 'string') p = arr[i] = {full: p, th: p};
     if (!p.sent) jobs.push({p, name: `${String(REPORTS.indexOf(r)+1).padStart(2,'0')}_${slug(r.k)}_p${i+1}_${Date.now().toString(36).slice(-4)}.jpg`});
   });
-  let ok = 0, fail = 0;
-  for (const j of jobs) {
-    msg(`Uploading ${ok+fail+1} / ${jobs.length}… keep this page open`);
-    try { await post({...meta, file: {name: j.name, type: 'image/jpeg', data: j.p.full.split(',')[1]}}); j.p.sent = true; ok++; await save(); }
-    catch(e) { fail++; }
-  }
+  let ok = 0, fail = 0, next = 0;
+  const show = () => msg(`Uploading… ${ok} of ${jobs.length} sent · keep this page open`);
+  show();
+  const worker = async () => { while (next < jobs.length) { const j = jobs[next++];
+    try { await post({...meta, file: {name: j.name, type: 'image/jpeg', data: j.p.full.split(',')[1]}}); j.p.sent = true; ok++; }
+    catch(e) { try { await post({...meta, file: {name: j.name, type: 'image/jpeg', data: j.p.full.split(',')[1]}}); j.p.sent = true; ok++; } catch(e2) { fail++; } }
+    show(); } };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  await save();
   try { await post({...meta, checklist: checklistLines(REPORTS.filter(isMissing)).join('\n')}); } catch(e) { fail++; }
   sending = false; $('sendBtn').disabled = false; render();
   const total = REPORTS.reduce((a, r) => a + (S.photos[r.k]||[]).length, 0);
@@ -296,7 +299,7 @@ async function sendDrive(){
 
 async function prepare(miss){
   msg('Preparing photos…');
-  const L = [`SHIFT REPORTS CHECKLIST`, `Date: ${fmtDate($('date').value)}`, `Shift: ${$('shift').value}`, `Supervisor: ${$('sup').value.trim()}`, `Sent: ${new Date().toLocaleString('en-GB')}`, `Device: v4.0`, ''];
+  const L = [`SHIFT REPORTS CHECKLIST`, `Date: ${fmtDate($('date').value)}`, `Shift: ${$('shift').value}`, `Supervisor: ${$('sup').value.trim()}`, `Sent: ${new Date().toLocaleString('en-GB')}`, `Device: v4.1`, ''];
   const items = []; let n = 0;
   for (const [sec] of SECTIONS) { L.push('== '+sec.toUpperCase()+' ==');
     for (const r of REPORTS.filter(x => x.sec===sec)) {
@@ -344,10 +347,11 @@ $('clearBtn').onclick = () => sheet(`<h2>Clear this shift?</h2><p class="hint">A
 (async () => {
   await openDb(); const last = lsGet('sup:last') || {}, n = new Date();
   const today = `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;
-  $('date').value = last.date || today; $('shift').value = last.shift || 'Day'; $('sup').value = last.sup || '';
+  const y = new Date(n.getTime() - 864e5), yday = `${y.getFullYear()}-${String(y.getMonth()+1).padStart(2,'0')}-${String(y.getDate()).padStart(2,'0')}`;
+  $('date').value = (n.getHours() < 8 && last.shift === 'Night' && last.date === yday) ? yday : today; $('shift').value = last.shift || 'Day'; $('sup').value = last.sup || '';
   open['Planning & people'] = true;
   await load(); render();
-  $('date').onchange = $('shift').onchange = async () => { await load(); save(); msg(''); render(); };
+  $('date').onchange = $('shift').onchange = async () => { await load(); save(); render(); msg($('date').value !== today ? '⚠ The date is not today. Check it before taking photos.' : '', $('date').value !== today); };
   $('sup').onchange = save; $('q').oninput = render;
 })();
 }
