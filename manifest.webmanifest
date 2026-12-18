@@ -1,7 +1,7 @@
 {
   "name": "CC Production",
   "short_name": "CC Production",
-  "start_url": "./",
+  "start_url": "./report.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#F6F7F8",

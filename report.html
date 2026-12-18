@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CC Production</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1C1F23">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CC Production">
+<style id="shell-css">
+:root{color-scheme:light}
+body{margin:0;background:#F6F7F8;color:#1C1F23;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+#bar{background:#1C1F23;color:#fff;position:sticky;top:0;z-index:50;padding-top:env(safe-area-inset-top)}
+#bar .r1{display:flex;align-items:center;gap:10px;padding:10px 16px 0}
+#bar .brand{font-size:13px;font-weight:800;letter-spacing:.08em;color:#E8A49F;flex:1}
+#bar .upd{font-size:12px;color:#A9B0B8;text-align:right}
+#bar .upd b{color:#fff}
+#bar button.ic{background:#2B3138;color:#fff;border:0;border-radius:8px;font:inherit;font-size:13px;padding:6px 10px}
+#nav{display:flex;gap:2px;overflow-x:auto;padding:0 10px;scrollbar-width:none}
+#nav::-webkit-scrollbar{display:none}
+#nav a{color:#C9CED4;font-weight:600;font-size:14.5px;padding:12px 12px 11px;border-bottom:3px solid transparent;white-space:nowrap;text-decoration:none;cursor:pointer}
+#nav a.on{color:#fff;border-bottom-color:#E5534B}
+#nav a .n{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:#E5534B;color:#fff;font-size:11px;line-height:18px;text-align:center}
+#banner{display:none;background:#FFF4D6;color:#6B4A00;padding:10px 16px;font-size:14px;align-items:center;gap:10px}
+#banner.show{display:flex}
+#banner button{margin-left:auto}
+#shell{display:none;max-width:1100px;margin:0 auto;padding:18px 16px 60px}
+#shell.show{display:block}
+#shell h1{font-size:24px;margin:0 0 4px;font-weight:800}
+#shell .sub{color:#5B6470;font-size:14px;margin:0 0 16px}
+.card{background:#fff;border:1px solid #E4E7EB;border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:16px;font-weight:800}
+.sev{display:inline-block;font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px;margin-right:6px;vertical-align:1px}
+.sev.RED{background:#FBE6E6;color:#B3261E}.sev.YELLOW{background:#FFF1D0;color:#8A5A00}.sev.INFO{background:#E8EEF5;color:#1F4E79}
+.al{padding:9px 0;border-top:1px solid #EEF0F2;font-size:14px;line-height:1.45}.al:first-of-type{border-top:0}
+.al .src{color:#5B6470;font-size:12.5px}
+.pill{font:inherit;font-size:13px;padding:6px 11px;border-radius:999px;border:1px solid #D5D9DE;background:#fff;color:#1C1F23;margin:0 6px 6px 0;cursor:pointer}
+.pill.on{background:#1C1F23;color:#fff;border-color:#1C1F23}
+.fl{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:11px 2px;border:0;border-top:1px solid #EEF0F2;background:none;font:inherit;font-size:14.5px;color:#1C1F23;text-align:left;cursor:pointer}
+.fl span{color:#B3261E;font-size:13px;white-space:nowrap}
+.grp{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.grp .card a{display:block;padding:8px 0;border-top:1px solid #EEF0F2;color:#1C1F23;text-decoration:none;font-size:14.5px;cursor:pointer}
+.grp .card a:first-of-type{border-top:0}
+.btnp{font:inherit;font-weight:700;border:0;border-radius:10px;background:#B3261E;color:#fff;padding:11px 16px;cursor:pointer}
+.btno{font:inherit;font-weight:600;border:1px solid #D5D9DE;border-radius:10px;background:#fff;color:#1C1F23;padding:9px 14px;cursor:pointer}
+input.code{font:inherit;font-size:22px;letter-spacing:.2em;text-align:center;width:100%;box-sizing:border-box;padding:12px;border:1px solid #D5D9DE;border-radius:10px}
+#gate{display:none;min-height:100vh;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
+#gate.show{display:flex}
+#gate .box{background:#fff;border:1px solid #E4E7EB;border-radius:16px;padding:26px;max-width:340px;width:100%;text-align:center}
+#gate .err{color:#B3261E;font-size:14px;margin-top:10px;min-height:20px}
+#load{display:none;padding:60px 20px;text-align:center;color:#5B6470}
+#load.show{display:block}
+#viewer{position:fixed;inset:0;z-index:90;background:#000;display:none;flex-direction:column}
+#viewer.show{display:flex}
+#viewer .vt{display:flex;gap:8px;align-items:center;padding:10px 12px;color:#fff;background:#111;padding-top:max(10px,env(safe-area-inset-top))}
+#viewer .vt b{flex:1;font-size:15px}
+#viewer .vi{flex:1;overflow:auto;text-align:center}
+#viewer img{max-width:100%;height:auto}#viewer img.z{max-width:none;width:220%}
+.muted2{color:#5B6470;font-size:13px}
+
+.wnav{display:flex;align-items:center;gap:10px;margin:0 0 14px}.wnav b{font-size:15px}.wnav .btno{padding:6px 14px;font-size:18px}.wnav .btno[disabled]{opacity:.35}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.tile{background:#fff;border:1px solid #E4E7EB;border-radius:12px;padding:12px 14px}.tl{font-size:12.5px;color:#5B6470}.tv{font-size:22px;font-weight:800;margin-top:2px}.tv.good{color:#16794f}.tv.bad{color:#B3261E}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;align-items:start}
+.bar{display:flex;align-items:center;gap:8px;font-size:13px;margin:7px 0}.bl{width:150px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bt{flex:1;height:10px;background:#EEF0F2;border-radius:5px}.bt div{height:100%;background:#B3261E;border-radius:5px}.bv{width:110px;text-align:right;font-variant-numeric:tabular-nums;color:#1C1F23;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chk{display:inline-block;font-size:13px;padding:4px 9px;border-radius:8px;margin:0 6px 6px 0}.chk.ok{background:#E4F5EC;color:#16794f}.chk.no{background:#FBE6E6;color:#B3261E}.chk.na{background:#EEF0F2;color:#5B6470}
+.tw{overflow-x:auto}table.wt{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}.wt th{background:#2B3138;color:#fff;font-weight:700;padding:7px 6px;font-size:12px}.wt td{border-bottom:1px solid #EEF0F2;padding:7px 6px;text-align:right}.wt .l{text-align:left}.wt td.b{font-weight:800}.wt tr.tot td{background:#1C1F23;color:#fff;font-weight:800}.wt td.neg{color:#B3261E;font-weight:700}.wt td.l{white-space:normal;max-width:150px;font-size:12.5px}.wt th,.wt td{white-space:nowrap}
+@media(max-width:600px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.bl{width:105px}.bv{width:84px}.tv{font-size:19px}}
+</style>
+<style id="theme-css">
+/* white look (approved 03-12) applied over the production engine */
+:root,:root[data-theme="light"]{--ink:#1C1F23;--ink-soft:#5B6470;--line:#E4E7EB;--bg:#F6F7F8;--card:#fff;--brand:#B3261E;--brand-soft:#FBE6E6;--charcoal:#1C1F23;--green:#16794f;--green-soft:#e4f5ec;--amber:#a8660c;--amber-soft:#fdf1de;--red:#B3261E;--red-soft:#FBE6E6}
+#app-root .topbar,#app-root .tabs-wrap{display:none!important}
+#app-root .content{max-width:1400px;margin:0 auto}
+#app-root .kpi-val{font-size:22px!important}
+@media(max-width:600px){#app-root .grid-kpi{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}#app-root .kpi{padding:10px!important}#app-root .kpi-val{font-size:19px!important}}
+#app-root .section-title{font-weight:800;color:#1C1F23}
+#app-root .kpi,#app-root .form-card,#app-root .table-wrap{border-radius:12px;box-shadow:none;border:1px solid #E4E7EB}
+#app-root table th{background:#2B3138;color:#fff}
+#app-root .btn-primary{background:#B3261E;border-color:#B3261E}
+</style>
+</head>
+<body>
+<div id="gate"><div class="box">
+  <div style="font-size:13px;font-weight:800;letter-spacing:.08em;color:#B3261E">CC PRODUCTION</div>
+  <h2 style="margin:8px 0 16px">Enter your access code</h2>
+  <input class="code" id="codeIn" inputmode="numeric" autocomplete="one-time-code" placeholder="••••••">
+  <div class="err" id="gateErr"></div>
+  <button class="btnp" id="codeBtn" style="width:100%;margin-top:6px">Open</button>
+</div></div>
+
+<div id="bar" style="display:none">
+  <div class="r1"><span class="brand">CC PRODUCTION</span><span class="upd" id="upd"></span><button class="ic" id="refBtn" title="Check for new data">↻</button></div>
+  <nav id="nav"></nav>
+</div>
+<div id="banner"><span id="banTxt"></span><button class="btnp" id="banBtn" style="padding:7px 12px">Show</button></div>
+<div id="load"><div style="font-size:15px" id="loadTxt">Loading…</div></div>
+<div id="shell"></div>
+<div id="app-root"></div>
+<div id="viewer"><div class="vt"><b id="vName"></b><button class="btno" id="vClose">Close</button></div><div class="vi"><img id="vImg" alt=""><div id="vMsg" class="muted2" style="padding:8px;color:#aaa"></div></div></div>
+
+<script>
+(function () {
+'use strict';
+const RECEIVER = 'https://script.google.com/macros/s/AKfycbxuGW0dsebdf4q2foTfTMr2l7HN0fMbK36IVqmcJHufkaVeM7Rtf5Xjd_LgmTdkH25D/exec';
+const $ = id => document.getElementById(id);
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtDate = v => { const d = new Date(v + 'T12:00:00'); return isNaN(d) ? v : d.toLocaleDateString('en-GB', {weekday:'short', day:'2-digit', month:'short'}); };
+let ROLE = null, CUR = null, ALERTS = null, ENGINE_ON = false;
+
+/* ---------- small key-value store on the device (IndexedDB, falls back to memory) ---------- */
+let db = null; const mem = {};
+function openDb() { return new Promise(res => { try { const r = indexedDB.open('cc-production', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => { db = r.result; res(); }; r.onerror = () => res(); } catch (e) { res(); } }); }
+function kvGet(k) { return new Promise(res => { if (!db) return res(mem[k]); try { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(mem[k]); } catch (e) { res(mem[k]); } }); }
+function kvSet(k, v) { mem[k] = v; return new Promise(res => { if (!db) return res(); try { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = res; t.onerror = res; } catch (e) { res(); } }); }
+
+async function call(q) { const r = await fetch(RECEIVER + '?' + q); const j = await r.json(); if (!j.ok) throw new Error(j.err || 'error'); return j; }
+const codeQ = c => 'code=' + encodeURIComponent(c);
+
+/* ---------- start ---------- */
+/* EMBEDDED build (inside Claude): data and program are inside this page, codes are checked here */
+const EMB = document.getElementById('emb-engine');
+const EMB_CODES = {'1200': 'omar', '120041': 'manager'};
+async function start() {
+  await openDb();
+  if (EMB) {
+    let code = ''; try { code = localStorage.getItem('cc_code') || ''; } catch (e) {}
+    if (!EMB_CODES[code]) return showGate();
+    ROLE = EMB_CODES[code];
+    return boot(EMB.textContent.split('<%%CCEND%%/script').join('</script'), document.getElementById('emb-data').textContent.split('<\\/script').join('</script'), {text: document.getElementById('emb-alerts').textContent});
+  }
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  const code = await kvGet('code');
+  if (!code) return showGate();
+  ROLE = (await kvGet('role')) || 'omar';
+  const have = await kvGet('engine'), data = await kvGet('data');
+  if (have && data) { boot(have.text, data.text, (await kvGet('alerts')) || null); checkUpdates(code, true); }
+  else { showLoad('Downloading the app data…'); try { await checkUpdates(code, false); } catch (e) { showLoad('No internet. Connect once to download the data, then it works offline. (' + e.message + ')'); } }
+}
+function showGate(msg) { $('gate').classList.add('show'); $('gateErr').textContent = msg || ''; $('codeIn').focus(); }
+function showLoad(t) { $('load').classList.add('show'); $('loadTxt').textContent = t; }
+$('codeBtn').onclick = async () => {
+  const c = $('codeIn').value.trim(); if (!c) return;
+  if (EMB) { if (!EMB_CODES[c]) { $('gateErr').textContent = 'Wrong code'; return; } try { localStorage.setItem('cc_code', c); } catch (e) {} $('gate').classList.remove('show'); return start(); }
+  $('gateErr').textContent = 'Checking…';
+  try { const j = await call('action=meta&' + codeQ(c)); ROLE = j.role; await kvSet('code', c); await kvSet('role', j.role);
+    $('gate').classList.remove('show'); showLoad('Downloading the app data…'); await checkUpdates(c, false, j); }
+  catch (e) { $('gateErr').textContent = /bad code/.test(e.message) ? 'Wrong code' : 'No connection: ' + e.message; }
+};
+$('codeIn').onkeydown = e => { if (e.key === 'Enter') $('codeBtn').click(); };
+
+/* download only what changed since last time */
+async function checkUpdates(code, background, metaRes) {
+  let m;
+  try { m = metaRes || await call('action=meta&' + codeQ(code)); }
+  catch (e) { if (/bad code/.test(e.message)) { await kvSet('code', ''); location.reload(); } if (background) { setUpd(true); return; } throw e; }
+  ROLE = m.role; await kvSet('role', m.role); await kvSet('checked', new Date().toISOString());
+  const got = {};
+  for (const k of ['engine', 'data', 'alerts']) {
+    const f = m.files[k], old = await kvGet(k);
+    if (!f) continue;
+    if (old && old.v === f.v) continue;
+    if (!background) showLoad('Downloading ' + k + '…');
+    const j = await call('action=file&name=' + k + '&' + codeQ(code));
+    await kvSet(k, {v: j.v, text: j.text, at: new Date().toISOString()}); got[k] = true;
+  }
+  if (!background) { const e = await kvGet('engine'), d = await kvGet('data'); if (!e || !d) throw new Error('app files are not on the Drive yet'); boot(e.text, d.text, await kvGet('alerts')); }
+  else if (got.engine || got.data) { $('banTxt').textContent = 'New data arrived.'; $('banner').classList.add('show'); }
+  else if (got.alerts) { ALERTS = parseAlerts((await kvGet('alerts')).text); drawNav(); if (CUR === 'alerts') showShell('alerts'); }
+  setUpd(false);
+}
+$('banBtn').onclick = () => location.reload();
+$('refBtn').onclick = async () => { if (EMB) { setUpd(false); return; } const c = await kvGet('code'); $('upd').textContent = 'Checking…'; try { await checkUpdates(c, true); } catch (e) { setUpd(true); } };
+document.addEventListener('visibilitychange', async () => { if (EMB || document.visibilityState !== 'visible' || !ENGINE_ON) return;
+  const last = await kvGet('checked'); if (!last || Date.now() - new Date(last).getTime() > 10 * 60e3) { const c = await kvGet('code'); checkUpdates(c, true).catch(() => setUpd(true)); } });
+
+async function setUpd(offline) {
+  if (EMB) { let dv = ''; try { dv = (state.batches || []).reduce((m, b) => (b.batchDate || '') > m ? b.batchDate : m, ''); } catch (e) {} $('upd').innerHTML = dv ? 'Data up to <b>' + esc(fmtDate(dv)) + '</b>' : ''; return; }
+  const d = await kvGet('data'); let dv = '';
+  try { dv = (state.batches || []).reduce((m, b) => (b.batchDate || '') > m ? b.batchDate : m, ''); } catch (e) {}
+  const chk = await kvGet('checked');
+  $('upd').innerHTML = (dv ? 'Data up to <b>' + esc(fmtDate(dv)) + '</b>' : '') + (offline ? ' · offline' : chk ? ' · checked ' + esc(new Date(chk).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'})) : '');
+}
+function parseAlerts(t) { try { return JSON.parse(t); } catch (e) { return null; } }
+
+/* ---------- run the production engine ---------- */
+function boot(engineText, dataText, alerts) {
+  $('load').classList.remove('show'); $('bar').style.display = '';
+  ALERTS = alerts ? parseAlerts(alerts.text) : null;
+  try { localStorage.setItem('siniora_unlocked', '1'); } catch (e) {}
+  const s = document.createElement('script'); s.id = 'app-state'; s.type = 'application/json';
+  s.textContent = dataText.split('</script').join('<\\/script'); document.body.appendChild(s);
+  const e = document.createElement('script'); e.textContent = engineText; document.body.appendChild(e);
+  try { const st = document.createElement('style'); st.textContent = CSS_SOURCE; document.head.insertBefore(st, $('theme-css')); } catch (x) {}
+  document.documentElement.setAttribute('data-theme', 'light');
+  ENGINE_ON = true;
+  try { ui.role = ROLE === 'manager' ? 'manager' : 'omar'; } catch (x) {}
+  go('yesterday');
+  setUpd(false);
+}
+
+/* ---------- navigation (always visible, nothing hidden) ---------- */
+const TABS = [
+  {id:'yesterday', t:'Yesterday', roles:['omar','manager'], shell:1}, {id:'managementSummary', t:'Summary', roles:['manager']},
+  {id:'productionReport', t:'Report', roles:['omar']}, {id:'mesDayPlan', t:'Tomorrow', roles:['omar']},
+  {id:'week', t:'Week', roles:['omar','manager'], shell:1}, {id:'month', t:'Month', roles:['omar','manager'], shell:1},
+  {id:'alerts', t:'Alerts', roles:['omar','manager'], shell:1}, {id:'planAdherence', t:'Adherence', roles:['omar']},
+  {id:'materialRequests', t:'Materials', roles:['omar']}, {id:'photos', t:'Photos', roles:['omar','manager'], shell:1},
+  {id:'capacity', t:'Capacity', roles:['omar']}, {id:'prCover', t:'PR Loss', roles:['omar','manager']},
+  {id:'reportsCheck', t:'Reports in', roles:['omar','manager']}, {id:'processFlows', t:'Flows', roles:['omar']},
+  {id:'all', t:'All pages', roles:['omar','manager'], shell:1}
+];
+function alertCount() { if (!ALERTS || !ALERTS.days || !ALERTS.days[0]) return 0; const d = ALERTS.days[0]; return (d.red || 0); }
+function drawNav() {
+  $('nav').innerHTML = TABS.filter(x => x.roles.includes(ROLE)).map(x =>
+    `<a data-go="${x.id}" class="${CUR === x.id ? 'on' : ''}">${esc(x.t)}${x.id === 'alerts' && alertCount() ? `<span class="n">${alertCount()}</span>` : ''}</a>`).join('');
+}
+$('nav').onclick = e => { const a = e.target.closest('a'); if (a) go(a.dataset.go); };
+function go(id) {
+  CUR = id; drawNav();
+  const tab = TABS.find(x => x.id === id);
+  if (tab && tab.shell) return showShell(id);
+  $('shell').classList.remove('show'); $('app-root').style.display = '';
+  try { setView(id); } catch (e) { $('app-root').innerHTML = '<p style="padding:20px">This page could not open: ' + esc(e.message) + '</p>'; }
+  window.scrollTo(0, 0);
+  const a = $('nav').querySelector('a.on'); if (a) a.scrollIntoView({inline:'center', block:'nearest'});
+}
+window.ccGo = go;
+function showShell(id) {
+  $('app-root').style.display = 'none'; const s = $('shell'); s.classList.add('show'); window.scrollTo(0, 0);
+  if (id === 'alerts') s.innerHTML = alertsHtml();
+  if (id === 'all') s.innerHTML = allHtml();
+  if (id === 'photos') photos();
+  if (id === 'yesterday') s.innerHTML = W.yesterday();
+  if (id === 'week') s.innerHTML = W.week();
+  if (id === 'month') s.innerHTML = W.month();
+}
+
+/* ---------- Alerts (written every morning by the 9:00 check) ---------- */
+function alertsHtml() {
+  if (!ALERTS || !ALERTS.days || !ALERTS.days.length) return `<h1>Alerts</h1><p class="sub">No alerts yet. The morning check writes them here every day at 9:00.</p>`;
+  return `<h1>Alerts</h1><p class="sub">Checked every morning at 9:00 · tolerance 1% · updated ${esc(ALERTS.updated ? new Date(ALERTS.updated).toLocaleString('en-GB') : '')}</p>` +
+    ALERTS.days.map(d => `<div class="card"><h2>${esc(fmtDate(d.date))} · <span class="sev RED">${d.red || 0} red</span><span class="sev YELLOW">${d.yellow || 0} yellow</span></h2>` +
+      (d.items || []).map(i => `<div class="al"><span class="sev ${esc(i.sev)}">${esc(i.sev)}</span><b>${esc(i.area || '')}</b> — ${esc(i.text || '')}${i.src ? `<div class="src">${esc(i.src)}</div>` : ''}</div>`).join('') +
+      (d.missing && d.missing.length ? `<div class="al"><span class="sev RED">MISSING</span>${esc(d.missing.join(', '))}</div>` : '') + `</div>`).join('');
+}
+
+/* ---------- All pages (every page, grouped, nothing hidden) ---------- */
+function allHtml() {
+  let nav = []; try { nav = NAV.filter(n => n.roles.includes(ROLE === 'manager' ? 'manager' : 'omar')); } catch (e) {}
+  let groups = []; try { groups = MES_GROUPS; } catch (e) {}
+  const used = new Set();
+  const cards = groups.map(g => { const items = nav.filter(n => g.ids.includes(n.id)); items.forEach(n => used.add(n.id));
+    return items.length ? `<div class="card"><h2>${esc(g.label)}</h2>${items.map(n => `<a onclick="ccGo('${n.id}')">${esc(n.label.replace(/^[^\w]+\s*/, ''))}</a>`).join('')}</div>` : ''; }).join('');
+  const rest = nav.filter(n => !used.has(n.id));
+  return `<h1>All pages</h1><p class="sub">Every page of the app</p><div class="grp">${cards}${rest.length ? `<div class="card"><h2>Other</h2>${rest.map(n => `<a onclick="ccGo('${n.id}')">${esc(n.label.replace(/^[^\w]+\s*/, ''))}</a>`).join('')}</div>` : ''}</div>`;
+}
+
+/* ---------- Photos: every report photo by date ---------- */
+const PH = {date: '', days: [], cache: {}};
+function repName(f) {
+  if (/^NOTRUN_/.test(f)) return 'Did not run — ' + f.replace(/^NOTRUN_|\.txt$/g, '');
+  if (/^00_CHECKLIST/.test(f)) return 'Shift checklist';
+  const m = f.match(/^\d+_([a-z0-9-]+)_p(\d+)/i); if (!m) return f;
+  return m[1].replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) + (m[2] !== '1' ? ' · page ' + m[2] : '');
+}
+async function photos(d) {
+  const s = $('shell'); let code = await kvGet('code'); if (EMB) { try { code = localStorage.getItem('cc_code'); } catch (e) {} }
+  if (!PH.days.length) { try { PH.days = (await call('action=days&' + codeQ(code))).days || []; } catch (e) {} }
+  d = d || PH.date || PH.days[0] || new Date().toISOString().slice(0, 10); PH.date = d;
+  const head = `<h1>Report photos</h1><p class="sub">Pick a day — every photo the supervisors sent</p>
+    <div style="margin-bottom:10px"><input type="date" id="phDate" value="${esc(d)}" class="btno"></div>
+    <div>${PH.days.slice(0, 21).map(x => `<button class="pill ${x === d ? 'on' : ''}" data-pd="${x}">${esc(fmtDate(x))}</button>`).join('')}</div>`;
+  s.innerHTML = head + `<p class="muted2">Loading…</p>`;
+  let j; try { j = await call('action=list&date=' + d + '&' + codeQ(code)); } catch (e) { j = {err: e.message}; }
+  if (PH.date !== d || CUR !== 'photos') return;
+  s.innerHTML = head + (j.err ? `<p class="muted2">Could not load (${esc(j.err)}). Photos need internet${EMB ? ' — inside Claude they may be blocked; open the phone app link' : ''}.</p>` :
+    !j.shifts.length ? `<p class="muted2">No reports were sent for ${esc(fmtDate(d))}.</p>` :
+    j.shifts.map(sh => `<div class="card"><h2>${esc(sh.shift)} · ${sh.files.filter(f => f.image).length} photos</h2>` +
+      sh.files.map(f => f.image ? `<button class="fl" data-pi="${esc(f.id)}" data-pn="${esc(repName(f.name))}">${esc(repName(f.name))}<span>Open ›</span></button>`
+        : `<div class="fl" style="cursor:default">${esc(repName(f.name))}</div>`).join('') + `</div>`).join(''));
+  const di = $('phDate'); if (di) di.onchange = () => di.value && photos(di.value);
+}
+$('shell').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.pd) photos(b.dataset.pd);
+  if (b.dataset.w) { const [k, v] = b.dataset.w.split('|'); W.pick(k, v); }
+  if (b.dataset.pi) {
+    const id = b.dataset.pi; $('viewer').classList.add('show'); $('vName').textContent = b.dataset.pn; $('vImg').removeAttribute('src'); $('vMsg').textContent = 'Loading…';
+    try { let src = PH.cache[id]; if (!src) { let cd = await kvGet('code'); if (EMB) { try { cd = localStorage.getItem('cc_code'); } catch (e) {} } const j = await call('action=img&id=' + encodeURIComponent(id) + '&' + codeQ(cd)); src = 'data:' + j.mime + ';base64,' + j.data; PH.cache[id] = src; }
+      $('vImg').src = src; $('vMsg').textContent = 'Tap the photo to zoom'; } catch (x) { $('vMsg').textContent = 'Could not open: ' + x.message; }
+  }
+});
+$('vClose').onclick = () => $('viewer').classList.remove('show');
+$('vImg').onclick = () => $('vImg').classList.toggle('z');
+
+/* ---------- White pages: Yesterday · Week · Month (computed from the same data as the Cover Page) ---------- */
+const W = (function () {
+  /* every number comes from the engine's coverData(), the same as the Cover Page (semi-finished not counted in totals) */
+  const sel = {day: '', week: '', month: ''};
+  const t = kg => (kg / 1000).toFixed(1);
+  const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
+  const DOW = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', {weekday: 'short', day: '2-digit', month: 'short'});
+  const cv = d => { try { return coverData(d); } catch (e) { return null; } };
+  const days = () => { try { return workedDates(); } catch (e) { return []; } };
+  const grp = c => c ? c.groups.filter(g => g.cat !== 'SEMI FINISHED') : [];
+  const LOGS = [['Filling (Handtmann + VEMAG)', 'dailyFillingLog'], ['Multivac', 'multivacPackingLog'], ['Tumbler', 'tumblerLogs'], ['Cookers A/B/C', 'cookingCoolingLog'],
+    ['Batch preparation', 'batchPreparationLog'], ['Grinding', 'meatGrindingLog'], ['Butchery', 'chickenTurkeyButcheryLog'], ['Injection', 'injectionLog'], ['Spice', 'spicePrepLog'],
+    ['Defrost', 'defrostLog'], ['Mortadella packing', 'mortadellaPackingLog'], ['Prime cuts', 'primeCutsPackingLog'], ['Metal detector', 'metalDetectorLog'], ['Inkjet', 'inkjetPrintingLog']];
+  function checklist(d) {
+    return LOGS.map(([n, k]) => { const ok = (state[k] || []).some(x => x.date === d);
+      return `<span class="chk ${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${esc(n)}</span>`; }).join('');
+  }
+  function bars(list, max) { return list.map(([lab, v, sub]) => `<div class="bar"><span class="bl">${esc(lab)}</span><div class="bt"><div style="width:${max && v ? Math.max(2, v / max * 100) : 0}%"></div></div><span class="bv">${v ? t(v) + ' t' : '—'}${sub ? ' · ' + esc(sub) : ''}</span></div>`).join(''); }
+  function tiles(a) { return `<div class="tiles">${a.map(([l, v, c]) => `<div class="tile"><div class="tl">${esc(l)}</div><div class="tv ${c || ''}">${v}</div></div>`).join('')}</div>`; }
+  function nav(kind, label, prev, next) {
+    return `<div class="wnav"><button class="btno" ${prev ? `data-w="${kind}|${prev}"` : 'disabled'}>‹</button><b>${esc(label)}</b><button class="btno" ${next ? `data-w="${kind}|${next}"` : 'disabled'}>›</button></div>`; }
+
+  function yesterday() {
+    const ds = days(); if (!ds.length) return '<h1>Yesterday</h1><p class="sub">No production entered yet.</p>';
+    const d = sel.day && ds.includes(sel.day) ? sel.day : ds[ds.length - 1], i = ds.indexOf(d), c = cv(d);
+    const g = grp(c), tot = c.grand.day, plan = c.grand.planned;
+    let list = []; try { list = dayBatches(d); } catch (e) {}
+    const top = list.slice().sort((a, b) => b.goodQty - a.goodQty).slice(0, 8);
+    const sf = c.groups.filter(x => x.cat === 'SEMI FINISHED').reduce((a, x) => a + x.total.day, 0);
+    return `<h1>${esc(DOW(d))}</h1><p class="sub">Last production day entered · same numbers as the Cover Page</p>` + nav('day', DOW(d), ds[i - 1], ds[i + 1]) +
+      tiles([['Production', t(tot) + ' t'], ['Plan', c.hasPlan ? t(plan) + ' t' : 'no plan'], ['Plan vs actual', plan ? pct(tot, plan) : '—', plan ? (tot < plan ? 'bad' : 'good') : ''], ['Semi-finished (not in total)', t(sf) + ' t']]) +
+      `<div class="wgrid"><section class="card"><h2>By category</h2>${bars(g.map(x => [x.label || x.cat, x.total.day, x.total.planned ? 'plan ' + t(x.total.planned) : '']), Math.max(...g.map(x => x.total.day), 1))}</section>` +
+      `<section class="card"><h2>Biggest batches</h2>${bars(top.map(b => [b.productName.replace(/\s*\(.*?\)\s*/g, ' ').slice(0, 34), Number(b.goodQty) || 0, b.station]), Math.max(...top.map(b => Number(b.goodQty) || 0), 1))}</section>` +
+      `<section class="card"><h2>Reports entered for this day</h2><div>${checklist(d)}</div></section></div>`;
+  }
+  function weekStart(d) { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() - ((x.getDay() + 1) % 7)); return x.toISOString().slice(0, 10); } // Saturday
+  function addDays(d, n) { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); }
+  function week() {
+    const ds = days(); if (!ds.length) return '<h1>Week</h1><p class="sub">No production entered yet.</p>';
+    const ws = sel.week || weekStart(ds[ds.length - 1]), we = addDays(ws, 6);
+    const dl = [...Array(7)].map((_, k) => addDays(ws, k)), cs = dl.map(d => ds.includes(d) ? cv(d) : null);
+    const labels = grp(cv(ds[ds.length - 1])).map(g => g.label || g.cat);
+    const val = (c, k) => { if (!c) return 0; const g = grp(c)[k]; return g ? g.total.day : 0; };
+    const tot = cs.map(c => c ? c.grand.day : 0), sum = tot.reduce((a, b) => a + b, 0), pd = tot.filter(x => x > 0).length;
+    const firstWs = weekStart(ds[0]), lastWs = weekStart(ds[ds.length - 1]);
+    return `<h1>Week</h1><p class="sub">Saturday to Friday · tons · same numbers as the Cover Page</p>` + nav('week', DOW(ws) + ' – ' + DOW(we), ws > firstWs ? addDays(ws, -7) : '', ws < lastWs ? addDays(ws, 7) : '') +
+      tiles([['Week output', t(sum) + ' t'], ['Production days', String(pd)], ['Average per day', pd ? t(sum / pd) + ' t' : '—'], ['Best day', pd ? DOW(dl[tot.indexOf(Math.max(...tot))]) : '—']]) +
+      `<section class="card"><h2>Per day</h2>${bars(dl.map((d, k) => [DOW(d), tot[k]]), Math.max(...tot, 1))}</section>` +
+      `<section class="card"><h2>Category × day (t)</h2><div class="tw"><table class="wt"><tr><th class="l">Category</th>${dl.map(d => `<th>${esc(DOW(d).slice(0, 3))}<br>${d.slice(8)}</th>`).join('')}<th>Total</th></tr>` +
+      labels.map((lab, k) => { const r = cs.map(c => val(c, k)), rt = r.reduce((a, b) => a + b, 0);
+        return `<tr><td class="l">${esc(lab)}</td>${r.map(v => `<td>${v ? t(v) : ''}</td>`).join('')}<td class="b">${t(rt)}</td></tr>`; }).join('') +
+      `<tr class="tot"><td class="l">Total</td>${tot.map(x => `<td>${x ? t(x) : ''}</td>`).join('')}<td>${t(sum)}</td></tr></table></div></section>`;
+  }
+  function month() {
+    const ds = days(); if (!ds.length) return '<h1>Month</h1><p class="sub">No production entered yet.</p>';
+    const months = [...new Set(ds.map(d => d.slice(0, 7)))], mo = sel.month && months.includes(sel.month) ? sel.month : months[months.length - 1], i = months.indexOf(mo);
+    const md = ds.filter(d => d.startsWith(mo)), last = md[md.length - 1], c = cv(last), g = grp(c);
+    const el = (c.te && c.te.mtdPct) ? c.te.mtdPct / 100 : 0, tot = c.grand.mtd, btot = c.grand.budget;
+    const MN = new Date(mo + '-15T12:00:00').toLocaleDateString('en-GB', {month: 'long', year: 'numeric'});
+    const daily = md.map(d => [DOW(d), (cv(d) || {grand: {day: 0}}).grand.day]);
+    return `<h1>${esc(MN)}</h1><p class="sub">Month to date up to ${esc(DOW(last))} · ${Math.round(el * 100)}% of the month · same numbers as the Cover Page</p>` + nav('month', MN, months[i - 1], months[i + 1]) +
+      tiles([['MTD output', t(tot) + ' t'], ['Budget (month)', btot ? t(btot) + ' t' : '—'], ['Budget vs time', btot && el ? pct(tot, btot * el) : '—', btot && el ? (tot < btot * el ? 'bad' : 'good') : ''], ['Production days', String(md.length)]]) +
+      `<section class="card"><h2>Category vs budget</h2><div class="tw"><table class="wt"><tr><th class="l">Category</th><th>MTD (t)</th><th>Budget (t)</th><th>% of budget</th><th>% vs time elapsed</th></tr>` +
+      g.map(x => { const a = x.total.mtd, b = x.total.budget;
+        return `<tr><td class="l">${esc(x.label || x.cat)}</td><td class="b">${t(a)}</td><td>${b ? t(b) : '—'}</td><td>${b ? pct(a, b) : '—'}</td><td class="${b && el && a < b * el ? 'neg' : ''}">${b && el ? pct(a, b * el) : '—'}</td></tr>`; }).join('') +
+      `<tr class="tot"><td class="l">Total</td><td>${t(tot)}</td><td>${btot ? t(btot) : '—'}</td><td>${pct(tot, btot)}</td><td>${btot && el ? pct(tot, btot * el) : '—'}</td></tr></table></div></section>` +
+      `<section class="card"><h2>Per production day</h2>${bars(daily, Math.max(...daily.map(x => x[1]), 1))}</section>`;
+  }
+  function pick(kind, v) { sel[kind] = v; showShell(CUR); }
+  return {yesterday, week, month, pick};
+})();
+start();
+})();
+</script>
+</body>
+</html>
