@@ -114,7 +114,7 @@ main{padding:12px max(4vw,10px);max-width:760px;margin:0 auto}
   <input class="search" id="q" type="search" placeholder="Search report or machine (VEMAG, cooker, multivac…)">
   <div id="list"></div>
   <div class="row" style="justify-content:center"><button class="btn out" id="clearBtn">Clear this shift</button></div>
-  <div class="foot">Photos stay on this phone until you clear the shift · v4.4</div>
+  <div class="foot">Photos stay on this phone until you clear the shift · v4.5</div>
 </main>
 <div class="send"><div id="msg"></div><div class="in"><button class="btn on" id="sendBtn">⬆ Send reports</button></div></div>
 
@@ -175,17 +175,23 @@ function isMissing(r){ if (S.skip[r.k]) return false; if ((S.photos[r.k]||[]).le
   if (r.kind==='text' && (S.text[r.k]||'').trim()) return false; if (r.kind==='handover' && S.text[r.k+'#done']) return false; return true; }
 function isDone(r){ return (S.photos[r.k]||[]).length || (r.kind==='text' && (S.text[r.k]||'').trim()) || (r.kind==='handover' && S.text[r.k+'#done']); }
 
+/* Basturma forms are weekly: they show only when the chosen date is a Sunday (drying takes days).
+   Report numbers/names on the Drive stay the same. A day that already has basturma photos keeps showing them. */
+const WEEKLY = ['basturma-press','basturma-turn','basturma-coating','basturma-loop'];
+const isSunday = () => new Date($('date').value + 'T12:00:00').getDay() === 0;
+const shown = r => !WEEKLY.includes(r.k) || isSunday() || !!(S.photos[r.k]||[]).length;
+const nameOf = r => WEEKLY.includes(r.k) ? r.n + ' — weekly (Sunday)' : r.k==='drying-rooms' && !isSunday() ? 'Drying rooms (pepperoni)' : r.n;
 function render(){
   const q = $('q').value.trim().toLowerCase(); let html = '';
   for (const [sec] of SECTIONS) {
-    const rs = REPORTS.filter(r => r.sec===sec && (!q || (r.n+' '+r.k).toLowerCase().includes(q))); if (!rs.length) continue;
+    const rs = REPORTS.filter(r => r.sec===sec && shown(r) && (!q || (r.n+' '+r.k).toLowerCase().includes(q))); if (!rs.length) continue;
     const done = rs.filter(isDone).length, miss = 0, isOpen = q || open[sec];
     html += `<div class="sec"><button class="sh" data-sec="${esc(sec)}" aria-expanded="${!!isOpen}"><span>${isOpen?'▾':'▸'} ${esc(sec)}</span><span class="c">${done}/${rs.length} done${miss?` · <b>${miss} missing</b>`:''}</span></button>`;
     if (isOpen) for (const r of rs) {
       const ph = S.photos[r.k]||[], sk = S.skip[r.k], txt = S.text[r.k]||'', hd = S.text[r.k+'#done'];
       const st = isDone(r) ? `<span class="st done">✓ ${ph.length ? ph.length+' photo'+(ph.length>1?'s':'') : r.kind==='handover' ? 'Plan '+(hd==='yes'?'finished':'not finished') : 'written'}</span>`
         : sk ? '<span class="st skip">Not run</span>' : '<span class="st opt">No photo</span>';
-      html += `<div class="rep" id="rep-${r.k}"><div class="rt"><span class="rn">${esc(r.n)}</span>${st}</div>`;
+      html += `<div class="rep" id="rep-${r.k}"><div class="rt"><span class="rn">${esc(nameOf(r))}</span>${st}</div>`;
       if (r.kind==='handover') {
         const side = S.text[r.k+'#side']||'', area = S.text[r.k+'#area']||'';
         html += `<div class="row"><select data-set="${r.k}#side" style="flex:1"><option value="">Low or High risk…</option>${Object.keys(AREAS).map(a=>`<option ${a===side?'selected':''}>${a}</option>`).join('')}</select>
@@ -199,7 +205,7 @@ function render(){
     html += '</div>';
   }
   $('list').innerHTML = html || '<p class="hint" style="text-align:center">No report matches your search.</p>';
-  const req = REPORTS.filter(r => !S.skip[r.k]), got = req.filter(r => !isMissing(r)).length;
+  const req = REPORTS.filter(r => shown(r) && !S.skip[r.k]), got = req.filter(r => !isMissing(r)).length;
   const p = req.length ? Math.round(got/req.length*100) : 100;
   $('pct').textContent = p+'%'; $('barI').style.width = p+'%'; $('cnt').textContent = `${got} of ${req.length} sent`;
 }
@@ -275,7 +281,7 @@ async function toFile(dataUrl, name){ const b = await (await fetch(dataUrl)).blo
 $('sendBtn').onclick = () => sendDrive();
 function sendWhatsApp() {
   if (!$('sup').value.trim()) { msg('Write your name first.', 1); $('sup').focus(); return; }
-  return prepare(REPORTS.filter(isMissing));
+  return prepare(REPORTS.filter(r => shown(r) && isMissing(r)));
   sheet(`<h2>${miss.length} reports have no photo</h2><p class="hint">${esc(miss.slice(0,6).map(r=>r.n).join(', '))}${miss.length>6?'…':''}</p><p class="hint">You do <b>not</b> need all photos. You can send what you have now.</p>
     <div class="row"><button class="btn on" id="sendAny" style="flex:1;min-height:56px;font-size:18px">Send what I have</button></div><div class="row"><button class="btn out" id="backAny" style="flex:1">Go back and add photos</button></div>`,
     () => { $('backAny').onclick = closeSheet; $('sendAny').onclick = () => { closeSheet(); prepare(miss); }; });
@@ -286,13 +292,13 @@ const RECEIVER = 'https://script.google.com/macros/s/AKfycbxuGW0dsebdf4q2foTfTMr
 const RKEY = 'O-Zt0_WecG0a-bAiqxNiVrRI';
 let sending = false;
 function checklistLines(miss){
-  const L = [`SHIFT REPORTS CHECKLIST`, `Date: ${fmtDate($('date').value)}`, `Shift: ${$('shift').value}`, `Supervisor: ${$('sup').value.trim()}`, `Sent: ${new Date().toLocaleString('en-GB')}`, `Device: v4.2`, ''];
+  const L = [`SHIFT REPORTS CHECKLIST`, `Date: ${fmtDate($('date').value)}`, `Shift: ${$('shift').value}`, `Supervisor: ${$('sup').value.trim()}`, `Sent: ${new Date().toLocaleString('en-GB')}`, `Device: v4.5`, ''];
   let n = 0;
   for (const [sec] of SECTIONS) { L.push('== '+sec.toUpperCase()+' ==');
-    for (const r of REPORTS.filter(x => x.sec===sec)) {
+    for (const r of REPORTS.filter(x => x.sec===sec && shown(x))) {
       const ph = S.photos[r.k]||[]; n += ph.length;
       const st = ph.length ? `OK (${ph.length} photo${ph.length>1?'s':''})` : S.skip[r.k] ? 'NOT RUN TODAY' : isDone(r) ? 'OK (written)' : 'NO PHOTO';
-      L.push(`[${st}] ${r.n}`);
+      L.push(`[${st}] ${nameOf(r)}`);
       if (r.kind==='handover') { const hd = S.text[r.k+'#done']; L.push(`    Area: ${S.text[r.k+'#side']||'-'} / ${S.text[r.k+'#area']||'-'}`, `    Plan finished: ${hd ? hd.toUpperCase() : '-'}`); }
       const t = (S.text[r.k]||'').trim(); if (t) t.split('\n').forEach(x => L.push('    '+x));
     } L.push(''); }
@@ -323,7 +329,7 @@ async function sendDrive(){
     show(); } };
   await Promise.all([worker(), worker(), worker(), worker()]);
   await save();
-  try { await post({...meta, checklist: checklistLines(REPORTS.filter(isMissing)).join('\n')}); } catch(e) { fail++; }
+  try { await post({...meta, checklist: checklistLines(REPORTS.filter(r => shown(r) && isMissing(r))).join('\n')}); } catch(e) { fail++; }
   sending = false; $('sendBtn').disabled = false; render();
   const total = REPORTS.reduce((a, r) => a + (S.photos[r.k]||[]).length, 0);
   if (fail) { msg(`⚠ ${fail} not sent. Check the internet and tap Send reports again — only the missing ones will go.`, 1); return; }
@@ -335,10 +341,10 @@ async function sendDrive(){
 
 async function prepare(miss){
   msg('Preparing photos…');
-  const L = [`SHIFT REPORTS CHECKLIST`, `Date: ${fmtDate($('date').value)}`, `Shift: ${$('shift').value}`, `Supervisor: ${$('sup').value.trim()}`, `Sent: ${new Date().toLocaleString('en-GB')}`, `Device: v4.2`, ''];
+  const L = [`SHIFT REPORTS CHECKLIST`, `Date: ${fmtDate($('date').value)}`, `Shift: ${$('shift').value}`, `Supervisor: ${$('sup').value.trim()}`, `Sent: ${new Date().toLocaleString('en-GB')}`, `Device: v4.5`, ''];
   const items = []; let n = 0;
   for (const [sec] of SECTIONS) { L.push('== '+sec.toUpperCase()+' ==');
-    for (const r of REPORTS.filter(x => x.sec===sec)) {
+    for (const r of REPORTS.filter(x => x.sec===sec && shown(x))) {
       const ph = S.photos[r.k]||[]; ph.forEach((b,i) => { items.push({b, name:`${String(REPORTS.indexOf(r)+1).padStart(2,'0')}_${slug(r.k)}_p${i+1}.jpg`, label:`${r.n} p${i+1}`}); n++; });
       const s = ph.length ? `OK (${ph.length} photo${ph.length>1?'s':''})` : S.skip[r.k] ? 'NOT RUN TODAY' : isDone(r) ? 'OK (written)' : 'NO PHOTO';
       L.push(`[${s}] ${r.n}`);
